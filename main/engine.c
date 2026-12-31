@@ -1,3 +1,4 @@
+#include "ui_language.h"
 #include "engine.h"
 #include "usb_trace.h"
 #include <pthread.h>
@@ -50,7 +51,7 @@ static void uncertain(void)
 {
     if (!track.target) track.baseline=false;
     track.watch=false;
-    publish(-1,"Esito non confermato");
+    publish(-1,UI("Outcome unconfirmed", "Esito non confermato"));
 }
 
 void engine_expire(int64_t now)
@@ -131,23 +132,23 @@ void engine_result(const uint8_t *data,unsigned bytes,int64_t now,int64_t ready_
     if (track.first_end && code!=2) { uncertain(); return; }
     switch (code) {
         case 8: case 5:
-            publish(code,"Preparazione Samsung");
+            publish(code,UI("Preparing Samsung", "Preparazione Samsung"));
             break;
         case 1:
             track.printing=true;
-            publish(code,"Stampa in corso");
+            publish(code,UI("Printing", "Stampa in corso"));
             break;
         case 2:
             if (!track.printing) { uncertain(); return; }
             if (!track.first_end) track.first_end=now;
             if (ready_at>track.first_end && ready_at<=now && now-ready_at<4000000) {
                 track.watch=false;
-                publish(code,"Fine lavoro Samsung");
-            } else publish(code,"Attesa Samsung");
+                publish(code,UI("Samsung job completed", "Fine lavoro Samsung"));
+            } else publish(code,UI("Waiting for Samsung", "Attesa Samsung"));
             break;
         case 3:
             track.watch=false;
-            publish(code,"Annullato da Samsung");
+            publish(code,UI("Canceled by Samsung", "Annullato da Samsung"));
             break;
         default: uncertain(); break;
     }

@@ -210,7 +210,7 @@ void display_update(const usb_snapshot_t *s, unsigned seconds)
     engine_view_t engine=engine_view();
     if (j.id==engine.job && !j.simulate && j.state==9) v.engine=engine.phase;
     if (ink.samsung && (!port_fault(v.port) || ink.samsung->level>=2)) {
-        v.samsung_label=ink.samsung->label;
+        v.samsung_label=samsung_label(ink.samsung);
         v.samsung_code=ink.samsung->code;
         v.samsung_verified=ink.samsung->verified;
         v.samsung_level=ink.samsung->level;

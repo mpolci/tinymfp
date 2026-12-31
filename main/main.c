@@ -240,7 +240,7 @@ static bool descriptor_seen(const usb_device_desc_t *d, uint8_t *configuration)
 {
     status.last_vid = d->idVendor;
     status.last_pid = d->idProduct;
-    ESP_LOGI(TAG, "Descrittore %04x:%04x classe %02x", d->idVendor, d->idProduct, d->bDeviceClass);
+    ESP_LOGI(TAG, "Descriptor %04x:%04x class %02x", d->idVendor, d->idProduct, d->bDeviceClass);
     return true;
 }
 
@@ -331,6 +331,7 @@ static esp_err_t scan(void)
 void app_main(void)
 {
     ESP_LOGI(TAG, "PSRAM %u MiB", (unsigned)(esp_psram_get_size() >> 20));
+    network_load_settings();
     display_init();
     touch_start();
     status.error = start_usb();
@@ -393,7 +394,7 @@ void app_main(void)
             unsigned uptime = (unsigned)(now / 1000000);
             display_update(&status, uptime);
             if (uptime % 5 == 0)
-                ESP_LOGI(TAG, "t=%us PSRAM=%u MiB host=%s dispositivi=%u VIA=%d Samsung=%d",
+                ESP_LOGI(TAG, "t=%us PSRAM=%u MiB host=%s devices=%u VIA=%d Samsung=%d",
                     uptime, (unsigned)(esp_psram_get_size() >> 20), esp_err_to_name(status.error),
                     status.count, status.via, status.printer);
         }

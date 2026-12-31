@@ -1,3 +1,4 @@
+#include "ui_language.h"
 #include <stdio.h>
 #include <unistd.h>
 #include "esp_log.h"
@@ -31,19 +32,19 @@ void printer_summary(char *line, size_t capacity, bool details)
     bool active = ready;
     portEXIT_CRITICAL(&mux);
     job_view_t j=job_view();
-    if (!active) snprintf(line, capacity, "IPP non attivo");
+    if (!active) snprintf(line, capacity, UI("IPP inactive", "IPP non attivo"));
     else if (wake_active()) snprintf(line,capacity,"%s",wake_message());
     else if (j.state==5 || j.state==3)
         snprintf(line,capacity,"%s  #%u  p.%u  %u%%",j.message,(unsigned)j.id,(unsigned)j.page,(unsigned)j.percent);
     else if (j.state==7 || j.state==8)
         snprintf(line,capacity,"#%u  %s",(unsigned)j.id,j.message);
-    else if (!p.id) snprintf(line, capacity, "In attesa di un documento");
+    else if (!p.id) snprintf(line, capacity, UI("Waiting for a document", "In attesa di un documento"));
     else {
-        int n = snprintf(line, capacity, "%s %s  #%u  %u pag.  %u KiB",p.physical?"USB":"Sim.",
+        int n = snprintf(line, capacity, UI("%s %s  #%u  %u pp.  %u KiB", "%s %s  #%u  %u pag.  %u KiB"),p.physical?"USB":"Sim.",
             p.output.bands>54*p.pages?"CMYK":"K",
             (unsigned)p.id, (unsigned)p.pages, (unsigned)((p.output.bytes+1023)/1024));
         if (details && n > 0 && (size_t)n < capacity)
-            snprintf(line+n,capacity-n," / %u fasce / Prima pagina URF %s %u x %u px, %u dpi, %u bpp / CRC %08X / %u ms",
+            snprintf(line+n,capacity-n,UI(" / %u bands / First URF page %s %u x %u px, %u dpi, %u bpp / CRC %08X / %u ms", " / %u fasce / Prima pagina URF %s %u x %u px, %u dpi, %u bpp / CRC %08X / %u ms"),
                      (unsigned)p.output.bands, p.bits==24 ? "RGB" : "Gray", (unsigned)p.width,
                      (unsigned)p.height, (unsigned)p.dpi, (unsigned)p.bits,(unsigned)p.output.crc,(unsigned)p.elapsed_ms);
     }
@@ -81,7 +82,7 @@ static void listener(void *arg)
     int server = socket(AF_INET, SOCK_STREAM, 0);
     struct sockaddr_in local = {.sin_family=AF_INET, .sin_addr.s_addr=INADDR_ANY, .sin_port=htons(631)};
     if (server < 0 || bind(server,(struct sockaddr *)&local,sizeof(local)) || listen(server,4)) {
-        ESP_LOGE("ipp","Porta 631 non disponibile");
+        ESP_LOGE("ipp","Port 631 unavailable");
         if (server >= 0) close(server);
         vTaskDelete(NULL);
         return;
@@ -110,7 +111,7 @@ void printer_start(void)
     if (!connections) return;
     if (xTaskCreate(worker,"ipp-a",18432,NULL,4,NULL)!=pdPASS) return;
     if (xTaskCreate(worker,"ipp-b",18432,NULL,4,NULL)!=pdPASS)
-        ESP_LOGW("ipp","Un solo ricevitore disponibile");
+        ESP_LOGW("ipp","Only one receiver available");
     if (xTaskCreate(listener,"ipp",6144,NULL,4,NULL)!=pdPASS)
-        ESP_LOGE("ipp","Memoria insufficiente");
+        ESP_LOGE("ipp","Out of memory");
 }

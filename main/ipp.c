@@ -1,3 +1,4 @@
+#include "ui_language.h"
 #include "usb_print.h"
 #include "usb_trace.h"
 // One raster engine and two IPP workers. Only the enabled print path may access USB.
@@ -72,7 +73,7 @@ static _Thread_local session_t *session;
 #define overflow (session->full)
 #define SIM_URI "ipp://" P4_HOST ".local:631/ipp/simulate"
 static pthread_mutex_t jobs=PTHREAD_MUTEX_INITIALIZER;
-static job_view_t view={.message="In attesa"};
+static job_view_t view={.message=""};
 static uint32_t seq,created;
 static atomic_uint delivered_pages;
 unsigned printer_pages_sent(void) { return delivered_pages; }
@@ -86,7 +87,7 @@ static void expire(void)
     if (view.state==3 && seconds()-created>90) {
         view.state=8;
         view.cancelable=false;
-        view.message="Documento non ricevuto";
+        view.message=UI("Document not received", "Documento non ricevuto");
     }
 }
 
@@ -95,6 +96,7 @@ job_view_t job_view(void)
     pthread_mutex_lock(&jobs);
     expire();
     job_view_t result=view;
+    if (!result.id) result.message=UI("Waiting", "In attesa");
     pthread_mutex_unlock(&jobs);
     return result;
 }
@@ -156,10 +158,10 @@ static bool cancel_locked(uint32_t id)
     if (!view.cancelable || view.id!=id) return false;
     canceled=true;
     view.cancelable=false;
-    view.message="Annullamento in corso";
+    view.message=UI("Canceling", "Annullamento in corso");
     if (view.state==3) {
         view.state=7;
-        view.message="Annullato";
+        view.message=UI("Canceled", "Annullato");
     }
     return true;
 }
@@ -177,7 +179,7 @@ void job_network_lost(void)
         canceled=true;
         view.cancelable=false;
         if (view.state==3) view.state=8;
-        view.message="Wi-Fi interrotto";
+        view.message=UI("Wi-Fi disconnected", "Wi-Fi interrotto");
     }
     output_network_lost(physical);
     pthread_mutex_unlock(&jobs);
@@ -365,7 +367,7 @@ static bool allow_send(bool commit)
     pthread_mutex_lock(&jobs);
     bool ok=!canceled;
     view.cancelable=false;
-    if (ok) view.message="Invio USB";
+    if (ok) view.message=UI("Sending over USB", "Invio USB");
     pthread_mutex_unlock(&jobs);
     return ok;
 }
@@ -404,7 +406,7 @@ static unsigned raster(print_info_t *p,bool force_mono,chart_t calibration)
     if (canceled) error=0x0508;
     if (!error && p->physical) {
         spool.allow_send=allow_send;
-        view.message="Preparazione USB";
+        view.message=UI("Preparing USB", "Preparazione USB");
     } else view.cancelable=false;
     pthread_mutex_unlock(&jobs);
     if (p->physical) USB_EVENT("job",p->id,spool.size);
@@ -533,8 +535,8 @@ static void supplies(const uint8_t levels[4])
 {
     static const char *const color[]={"black","cyan","magenta","yellow"};
     static const char *const rgb[]={"#000000","#00FFFF","#FF00FF","#FFFF00"};
-    static const char *const name[]={"Nero CLT-K406S","Ciano CLT-C406S",
-                                     "Magenta CLT-M406S","Giallo CLT-Y406S"};
+    const char *const name[]={UI("Black CLT-K406S", "Nero CLT-K406S"),UI("Cyan CLT-C406S", "Ciano CLT-C406S"),
+                                     "Magenta CLT-M406S",UI("Yellow CLT-Y406S", "Giallo CLT-Y406S")};
     // CUPS extensions consumed by the macOS IPP backend.
     for (int i=0;i<4;i++) str(NAME,i?"":"marker-colors",rgb[i]);
     for (int i=0;i<4;i++) str(NAME,i?"":"marker-names",name[i]);
@@ -553,8 +555,8 @@ static void supplies(const uint8_t levels[4])
         const char *key=i?"":"printer-supply-description";
         size_t n=strlen(name[i]);
         byte(TEXT_LANG); field(key,strlen(key));
-        byte((6+n)>>8); byte(6+n); // Two 16-bit lengths and "it".
-        field("it",2); field(name[i],n);
+        byte((6+n)>>8); byte(6+n); // Two 16-bit lengths and a language code.
+        field(UI("en", "it"),2); field(name[i],n);
     }
     str(URL,"printer-supply-info-uri","https://" P4_HOST ".local/#device");
 }
@@ -588,10 +590,10 @@ static void printer_state(void)
                      maintenance || paused?"paused":NULL;
     str(KEY,"printer-state-reasons",base?base:reason?reason:"none");
     if (base && reason) str(KEY,"",reason);
-    const char *msg=busy()?view.message:maintenance?"Aggiornamento":
-        session->simulate?"Simulazione senza carta":fault?port_label(port):
-        intervention?s->label:paused?"Abilitare la stampa nella pagina web":
-        s && s->verified?s->label:port_label(port);
+    const char *msg=busy()?view.message:maintenance?UI("Updating", "Aggiornamento"):
+        session->simulate?UI("Simulation without paper", "Simulazione senza carta"):fault?port_label(port):
+        intervention?samsung_label(s):paused?UI("Enable printing on the web dashboard", "Abilitare la stampa nella pagina web"):
+        s && s->verified?samsung_label(s):port_label(port);
     str(TEXT,"printer-state-message",msg);
     flag("printer-is-accepting-jobs",admission()==0);
     if (t.valid) supplies(t.raw+4);
@@ -606,13 +608,13 @@ static void printer_attributes(void)
     str(NAME,"printer-name",PRINTER_NAME);
     str(TEXT,"printer-info",PRINTER_NAME);
     str(TEXT,"printer-make-and-model","Guition P4 Virtual Color Printer");
-    str(TEXT,"printer-location",session->simulate?"TinyMFP - simulazione":"TinyMFP - CLP-365 USB");
+    str(TEXT,"printer-location",session->simulate?UI("TinyMFP - simulation", "TinyMFP - simulazione"):"TinyMFP - CLP-365 USB");
     str(URL,"printer-more-info","https://" P4_HOST ".local/");
     str(KEY,"ipp-versions-supported","1.1"); str(KEY,"","2.0");
     static const int ops[]={PRINT,VALIDATE,CREATE,SEND,CANCEL,JOB,JOBS,PRINTER};
     for (unsigned i=0;i<ARRAY_LEN(ops);i++) number(ENUM,i?"":"operations-supported",ops[i]);
     str(CHARSET,"charset-configured","utf-8"); str(CHARSET,"charset-supported","utf-8");
-    str(LANG,"natural-language-configured","en"); str(LANG,"generated-natural-language-supported","en");
+    str(LANG,"natural-language-configured",UI("en", "it")); str(LANG,"generated-natural-language-supported",UI("en", "it"));
     str(MIME,"document-format-default","image/urf");
     str(MIME,"document-format-supported","image/urf");
     str(KEY,"compression-supported","none");
@@ -663,20 +665,20 @@ static void job_attributes(void)
     str(URL,"job-printer-uri",uri);
     number(INT,"time-at-creation",created);
     number(INT,"job-printer-up-time",seconds());
-    str(NAME,"job-name",view.simulate?"Simulazione":"Documento AirPrint");
+    str(NAME,"job-name",view.simulate?UI("Simulation", "Simulazione"):UI("AirPrint document", "Documento AirPrint"));
 }
 
 static const char *outcome(unsigned error,bool simulated)
 {
     switch (error) {
-    case 0: return simulated?"Simulazione completata":"Invio USB completato";
-    case 0x0408: return "Limite di stampa o microSD non disponibile";
-    case 0x0500: return "Memoria insufficiente";
-    case 0x0502: return "Wi-Fi interrotto";
-    case 0x0504: return "Errore USB, verificare la stampante";
-    case 0x0506: return "Stampa non abilitata";
-    case 0x0508: return "Annullato";
-    default: return "Documento incompleto o non valido";
+    case 0: return simulated?UI("Simulation complete", "Simulazione completata"):UI("USB transfer complete", "Invio USB completato");
+    case 0x0408: return UI("Print limit or microSD unavailable", "Limite di stampa o microSD non disponibile");
+    case 0x0500: return UI("Out of memory", "Memoria insufficiente");
+    case 0x0502: return UI("Wi-Fi disconnected", "Wi-Fi interrotto");
+    case 0x0504: return UI("USB error, check printer", "Errore USB, verificare la stampante");
+    case 0x0506: return UI("Printing disabled", "Stampa non abilitata");
+    case 0x0508: return UI("Canceled", "Annullato");
+    default: return UI("Incomplete or invalid document", "Documento incompleto o non valido");
     }
 }
 
@@ -709,8 +711,8 @@ static unsigned operation(const request_t *q)
     if (op!=SEND) {
         unsigned error=admission();
         if (error) {
-            str(TEXT,"status-message",error==0x0507?"Coda occupata":
-                error==0x0506 && printer_port_status()!=PORT_MISSING?"Stampa in pausa":port_label(printer_port_status()));
+            str(TEXT,"status-message",error==0x0507?UI("Queue busy", "Coda occupata"):
+                error==0x0506 && printer_port_status()!=PORT_MISSING?UI("Printing paused", "Stampa in pausa"):port_label(printer_port_status()));
             return error;
         }
         job_mono=q->mono;
@@ -718,12 +720,12 @@ static unsigned operation(const request_t *q)
         canceled=false;
         interrupted=false;
         view=(job_view_t){.id=++seq,.state=3,.simulate=session->simulate,
-            .message="Attesa documento",.cancelable=true};
+            .message=UI("Waiting for document", "Attesa documento"),.cancelable=true};
     }
     if (op!=CREATE) {
         print_info_t job={.id=view.id};
         view.state=5;
-        view.message=session->simulate?"Simulazione":"Preparazione";
+        view.message=session->simulate?UI("Simulation", "Simulazione"):UI("Preparing", "Preparazione");
         display_wake();
         bool mono=job_mono || q->mono;
         pthread_mutex_unlock(&jobs);
@@ -767,7 +769,7 @@ static void serve(int fd)
     overflow=false; used=0;
     append(q.hdr,8); byte(1);
     str(CHARSET,"attributes-charset","utf-8");
-    str(LANG,"attributes-natural-language","en");
+    str(LANG,"attributes-natural-language",UI("en", "it"));
     pthread_mutex_lock(&jobs);
     unsigned status=operation(&q);
     pthread_mutex_unlock(&jobs);

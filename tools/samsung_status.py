@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 from xml.etree import ElementTree
-from samsung_labels import LABELS, VERIFIED
+from samsung_labels import ITALIAN, LABELS, VERIFIED
 
 TABLE=Path(__file__).with_name('CLP-365-status.json')
 
@@ -47,9 +47,9 @@ def decode(raw):
 def describe(raw):
     result=decode(raw)
     if not result:
-        return 'Stato Samsung sconosciuto'
+        return 'Unknown Samsung status'
     name,code=result
-    return LABELS[name]+(' · '+code if code else '')+('' if name in VERIFIED else ' · Da verificare')
+    return LABELS[name]+(' · '+code if code else '')+('' if name in VERIFIED else ' · Unverified')
 
 def firmware_table():
     rows=json.loads(TABLE.read_text())
@@ -59,22 +59,22 @@ def firmware_table():
     for name,value,mask,code in rows:
         label=LABELS[name]
         if (not re.fullmatch(r'[A-Za-z0-9]+',name) or
-            not re.fullmatch(r'[A-Za-z0-9 àèéìòù.-]{1,31}',label) or
+            not all(re.fullmatch(r'[A-Za-z0-9 àèéìòù.-]{1,31}',v) for v in (label,ITALIAN[name])) or
             not re.fullmatch(r'(?:[A-Z0-9]{2}-[0-9]{4})?',code) or
             not re.fullmatch('[A-F0-9]{8}',value) or mask not in ('','00FFFF00','00FFFFFF')):
             raise ValueError(name)
         level=2 if value.startswith('04') else 1 if value.startswith('02') else 0
-        lines.append('    {0x%sU,0x%sU,"%s","%s","%s",%d,%s,%s},' % (
-            value,mask or 'FFFFFFFF',name,label,code,level,
+        lines.append('    {0x%sU,0x%sU,"%s","%s","%s","%s",%d,%s,%s},' % (
+            value,mask or 'FFFFFFFF',name,label,ITALIAN[name],code,level,
             str(name in VERIFIED).lower(),str(name!='FrontCoverOpen').lower()))
     return chr(10).join(lines)+chr(10)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     group=parser.add_mutually_exclusive_group(required=True)
-    group.add_argument('--header',type=Path,help='Genera la tabella C del firmware')
-    group.add_argument('--hex',help='Es. "04 08 03 01 24 59 59 59"')
-    group.add_argument('--extract',type=Path,help='Estrai la tabella JSON da StatusMonitorInfo')
+    group.add_argument('--header',type=Path,help='Generate the firmware status table')
+    group.add_argument('--hex',help='Example: "04 08 03 01 24 59 59 59"')
+    group.add_argument('--extract',type=Path,help='Extract JSON from StatusMonitorInfo')
     args=parser.parse_args()
     if args.header:
         args.header.write_text(firmware_table())

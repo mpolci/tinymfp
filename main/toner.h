@@ -1,5 +1,5 @@
 #pragma once
-#include <stdbool.h>
+#include "ui_language.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -7,10 +7,15 @@
 enum { TONER_CAPACITY=255, TONER_TRANSFER=8+256 };
 typedef struct {
     uint32_t value,mask;
-    const char *name,*label,*code;
+    const char *name,*label,*italian,*code;
     unsigned level;
     bool verified,show_toner;
 } samsung_status_t;
+
+static inline const char *samsung_label(const samsung_status_t *s)
+{
+    return UI(s->label, s->italian);
+}
 
 typedef struct {
     const char *state;

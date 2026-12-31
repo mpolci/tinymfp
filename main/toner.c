@@ -19,7 +19,7 @@ static bool queued,manual,sampled,refresh;
 static const samsung_status_t statuses[]={
 #include "samsung_rows.inc"
 };
-static const samsung_status_t unknown={0,0,"Unknown","Stato sconosciuto","",1,false,true};
+static const samsung_status_t unknown={0,0,"Unknown","Unknown status","Stato sconosciuto","",1,false,true};
 _Static_assert(sizeof(statuses)/sizeof(*statuses)==88,"Incomplete CLP-365 status table");
 
 const samsung_status_t *samsung_decode(const uint8_t prefix[4])

@@ -35,7 +35,7 @@ enum { SAMPLE_ABC=5, SAMPLE_BDC=6, SAMPLE_DED=7, SAMPLE_PAIR=12, SAMPLE_OBSERVE=
 bool output_sample(unsigned id);
 bool output_mode_set(paper_mode_t mode);
 paper_mode_t output_mode(void);
-void output_status(char *label,size_t size,bool *present,bool *armed);
+void output_status(char *label,size_t size,bool *present,bool *armed,bool *sample_pair);
 void output_begin(spool_t *s);
 bool output_bytes(void *s,const uint8_t *src,size_t len);
 bool output_prefix(spool_t *s,const char *prefix,uint32_t *crc);

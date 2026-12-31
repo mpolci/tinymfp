@@ -1,3 +1,4 @@
+#include "ui_language.h"
 #include "usb_print.h"
 #include "usb_trace.h"
 #include "esp_app_format.h"
@@ -35,13 +36,13 @@
 #include "engine.h"
 #include "wake.h"
 
-#define TAG "rete"
+#define TAG "network"
 #define AP_NAME "TinyMFP"
 #define JOINED BIT0
 #define LOST BIT1
 
 static portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
-static net_view_t view = {.mode = "Avvio Wi-Fi..."};
+static net_view_t view = {.mode = "Starting Wi-Fi..."};
 static usb_snapshot_t usb;
 static EventGroupHandle_t events;
 static esp_ip4_addr_t ip;
@@ -69,10 +70,18 @@ static void apply_preferences(preferences_t p)
     portEXIT_CRITICAL(&lock);
 }
 
-static void load_preferences(void)
+bool ui_italian;
+static esp_err_t nvs_status;
+
+void network_load_settings(void)
 {
+    nvs_status=nvs_flash_init();
+    if (nvs_status!=ESP_OK) return;
     nvs_handle_t h;
     if (nvs_open("tinymfp",NVS_READONLY,&h)!=ESP_OK) return;
+    uint8_t language;
+    ui_italian=nvs_get_u8(h,"italian",&language)==ESP_OK && language==1;
+    if (ui_italian) strcpy(view.mode,"Avvio Wi-Fi...");
     preferences_t p;
     size_t size=sizeof(p);
     if (nvs_get_blob(h,"preferences",&p,&size)==ESP_OK &&
@@ -102,8 +111,8 @@ static void show(const char *mode, const char *address, bool server)
     snprintf(next.mode, sizeof(next.mode), "%s", mode);
     snprintf(next.addr, sizeof(next.addr), "%s", address);
     if (server) {
-        if (setup) snprintf(next.key, sizeof(next.key), "Password Wi-Fi   %s", ap_key);
-        snprintf(next.code, sizeof(next.code), "Codice web   %s", code);
+        if (setup) snprintf(next.key, sizeof(next.key), UI("Wi-Fi password   %s", "Password Wi-Fi   %s"), ap_key);
+        snprintf(next.code, sizeof(next.code), UI("Web PIN   %s", "Codice web   %s"), code);
     }
     portENTER_CRITICAL(&lock);
     view = next;
@@ -143,7 +152,12 @@ static esp_err_t page(httpd_req_t *req)
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     httpd_resp_set_hdr(req, "X-Frame-Options", "DENY");
-    return httpd_resp_sendstr(req, html);
+    const char *body=strstr(html,"<meta charset");
+    if (!body) return ESP_FAIL;
+    const char *prefix=UI("<!doctype html><html lang=en>", "<!doctype html><html lang=it>");
+    if (httpd_resp_sendstr_chunk(req,prefix)!=ESP_OK ||
+        httpd_resp_sendstr_chunk(req,body)!=ESP_OK) return ESP_FAIL;
+    return httpd_resp_send_chunk(req,NULL,0);
 }
 
 // Only the HTTPS server task reads or writes the retry timer.
@@ -155,7 +169,7 @@ static bool authorized(httpd_req_t *req)
     if (now >= next_try && httpd_req_get_hdr_value_str(req, "X-TinyMFP", input, sizeof(input)) == ESP_OK &&
         strcmp(input, code) == 0) return true;
     if (now >= next_try) next_try = now + 2000000;
-    httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "Codice errato. Riprova tra due secondi.");
+    httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, UI("Incorrect PIN. Try again in two seconds.", "Codice errato. Riprova tra due secondi."));
     return false;
 }
 
@@ -168,7 +182,7 @@ static void toner_json(char buf[384])
         unsigned age=(esp_timer_get_time()-t.measured_us)/1000000;
         snprintf(details,sizeof(details),
             "{\"name\":\"%s\",\"label\":\"%s\",\"code\":\"%s\",\"verified\":%s,\"level\":%u,\"age\":%u}",
-            s->name,s->label,s->code,s->verified?"true":"false",s->level,age);
+            s->name,samsung_label(s),s->code,s->verified?"true":"false",s->level,age);
     }
     snprintf(buf,384,"{\"state\":\"%s\",\"bytes\":%u,\"raw\":[%u,%u,%u,%u,%u,%u,%u,%u],\"samsung\":%s}",
         t.state,t.bytes,t.raw[0],t.raw[1],t.raw[2],t.raw[3],t.raw[4],t.raw[5],t.raw[6],t.raw[7],details);
@@ -183,8 +197,8 @@ static esp_err_t info(httpd_req_t *req)
     portEXIT_CRITICAL(&lock);
     char job[240], body[2592], paper[96], toner[384],engine[160];
     toner_json(toner);
-    bool present, armed;
-    output_status(paper,sizeof(paper),&present,&armed);
+    bool present, armed, sample_pair;
+    output_status(paper,sizeof(paper),&present,&armed,&sample_pair);
     printer_summary(job, sizeof(job), true);
     job_view_t j=job_view();
     engine_json(engine,sizeof(engine),j.id);
@@ -195,6 +209,7 @@ static esp_err_t info(httpd_req_t *req)
     int port=printer_port_status();
     snprintf(body, sizeof(body),
         "{\"paper\":\"%s\",\"present\":%s,\"armed\":%s,\"job\":\"%s\",\"setup\":%s,\"firmware\":\"%s\",\"slot\":\"%s\",\"uptime\":%u,"
+        "\"sample_pair\":%s,\"simulate\":%s,"
         "\"toner\":%s,\"engine\":%s,\"mode\":%u,\"id\":%u,\"state\":%u,\"phase\":\"%s\",\"cancelable\":%s,"
         "\"page\":%u,\"pages\":%u,\"percent\":%u,"
         "\"preferences\":[%u,%u,%u,%u,%u],"
@@ -202,7 +217,8 @@ static esp_err_t info(httpd_req_t *req)
         "\"sd_jobs\":%u,\"sd_bytes\":%u,\"sd_cleanup_errors\":%u,"
         "\"waking\":%s,\"wake\":\"%s\",\"port\":%d,\"device\":\"%s\",\"light\":%u,\"touch\":%s,\"free\":%u,\"host\":\"%s\",\"count\":%u,\"devices\":[\"%s\",\"%s\",\"%s\",\"%s\"]}",
         paper,present?"true":"false",armed?"true":"false",job, setup ? "true" : "false", esp_app_get_description()->version, esp_ota_get_running_partition()->label,
-        (unsigned)(esp_timer_get_time()/1000000),toner,engine,(unsigned)output_mode(),(unsigned)j.id,(unsigned)j.state,j.message,
+        (unsigned)(esp_timer_get_time()/1000000),sample_pair?"true":"false",j.simulate?"true":"false",
+        toner,engine,(unsigned)output_mode(),(unsigned)j.id,(unsigned)j.state,j.message,
         j.cancelable?"true":"false",(unsigned)j.page,(unsigned)j.total,(unsigned)j.percent,
         pref.version,pref.automatic,pref.normal,pref.dim,pref.off_minutes,
         printer_claims(),printer_sends(),printer_pages_sent(),output_recent()?"true":"false",recoveries,outage,
@@ -238,7 +254,7 @@ static esp_err_t refresh_panel(httpd_req_t *req)
     display_wake();
     request_port_status();
     toner_refresh();
-    return httpd_resp_sendstr(req,"Lettura richiesta.");
+    return httpd_resp_sendstr(req,UI("Refresh requested.", "Lettura richiesta."));
 }
 
 static esp_err_t wake_printer(httpd_req_t *req)
@@ -246,8 +262,8 @@ static esp_err_t wake_printer(httpd_req_t *req)
     if (!authorized(req)) return ESP_FAIL;
     char c;
     if (setup || req->content_len!=1 || !receive(req,&c,1) || c!='1' || !wake_request())
-        return reject(req,"Metti la coda in pausa e attendi la fine del lavoro.");
-    return httpd_resp_sendstr(req,"Controllo del risparmio energetico avviato.");
+        return reject(req,UI("Pause the queue and wait for the job to finish.", "Metti la coda in pausa e attendi la fine del lavoro."));
+    return httpd_resp_sendstr(req,UI("Checking power save mode.", "Controllo del risparmio energetico avviato."));
 }
 
 // This key only authorizes fixed numbered samples, singly or in the 01+02
@@ -261,14 +277,14 @@ static esp_err_t sample_mode(httpd_req_t *req)
             sample_digest,sizeof(sample_digest))==PSA_SUCCESS;
     explicit_bzero(input,sizeof(input));
     if (!ok) {
-        httpd_resp_send_err(req,HTTPD_403_FORBIDDEN,"Accesso negato");
+        httpd_resp_send_err(req,HTTPD_403_FORBIDDEN,UI("Access denied", "Accesso negato"));
         return ESP_FAIL;
     }
     char id;
     if (req->content_len!=1 || !receive(req,&id,1) || (id!='A' && id!='I' && (id<'0' || id>'7')) ||
-        !job_sample(id=='A'?SAMPLE_PAIR:id=='I'?SAMPLE_OBSERVE:id-'0')) return reject(req,"Prova non disponibile.");
+        !job_sample(id=='A'?SAMPLE_PAIR:id=='I'?SAMPLE_OBSERVE:id-'0')) return reject(req,UI("Test unavailable.", "Prova non disponibile."));
     display_wake();
-    return httpd_resp_sendstr(req,id=='0'?"Prova sospesa":id=='A'?"Prova automatica 01+02":"Prova autorizzata per 30 secondi");
+    return httpd_resp_sendstr(req,id=='0'?UI("Test paused", "Prova sospesa"):id=='A'?UI("Automatic test 01+02", "Prova automatica 01+02"):UI("Test enabled for 30 seconds", "Prova autorizzata per 30 secondi"));
 }
 
 static esp_err_t print_mode(httpd_req_t *req)
@@ -276,10 +292,10 @@ static esp_err_t print_mode(httpd_req_t *req)
     if (!authorized(req)) return ESP_FAIL;
     char c;
     if (setup || req->content_len!=1 || !receive(req,&c,1) || c<'0' || c>'2' ||
-        !job_set_mode(c-'0')) return reject(req,"Coda occupata o stampante non disponibile.");
+        !job_set_mode(c-'0')) return reject(req,UI("Queue busy or printer unavailable.", "Coda occupata o stampante non disponibile."));
     display_wake();
-    return httpd_resp_sendstr(req,c=='2'?"Stampa automatica attiva.":c=='1'?
-        "Abilitato un lavoro per 120 secondi.":"Stampa sospesa.");
+    return httpd_resp_sendstr(req,c=='2'?UI("Automatic printing enabled.", "Stampa automatica attiva."):c=='1'?
+        UI("One job enabled for 120 seconds.", "Abilitato un lavoro per 120 secondi."):UI("Printing paused.", "Stampa sospesa."));
 }
 
 static esp_err_t cancel_job(httpd_req_t *req)
@@ -288,8 +304,8 @@ static esp_err_t cancel_job(httpd_req_t *req)
     char id[11]={0};
     size_t n=req->content_len;
     if (!n || n>=sizeof(id) || !receive(req,id,n) || strspn(id,"0123456789")!=n ||
-        !job_cancel(strtoul(id,NULL,10))) return reject(req,"Lavoro non annullabile.");
-    return httpd_resp_sendstr(req,"Annullamento richiesto.");
+        !job_cancel(strtoul(id,NULL,10))) return reject(req,UI("Cannot cancel this job.", "Lavoro non annullabile."));
+    return httpd_resp_sendstr(req,UI("Cancellation requested.", "Annullamento richiesto."));
 }
 
 static esp_err_t restart(httpd_req_t *req, const char *message)
@@ -301,31 +317,55 @@ static esp_err_t restart(httpd_req_t *req, const char *message)
     return ESP_OK;
 }
 
+// Switch languages only on restart so pending job messages, the panel
+// and the dashboard always use the same language within a session.
+static esp_err_t save_language(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_FAIL;
+    char lang[2];
+    if (req->content_len!=2 || !receive(req,lang,2) ||
+        (memcmp(lang,"it",2) && memcmp(lang,"en",2)))
+        return reject(req,UI("Invalid language.", "Lingua non valida."));
+    if (!job_maintenance(true))
+        return reject(req,UI("Pause printing first.", "Sospendi prima la stampa."));
+    nvs_handle_t h;
+    esp_err_t err=nvs_open("tinymfp",NVS_READWRITE,&h);
+    if (err==ESP_OK) {
+        err=nvs_set_u8(h,"italian",lang[0]=='i');
+        if (err==ESP_OK) err=nvs_commit(h);
+        nvs_close(h);
+    }
+    if (err==ESP_OK)
+        return restart(req,UI("Restarting. Reload this page.", "Riavvio in corso. Ricarica la pagina."));
+    job_maintenance(false);
+    return reject(req,UI("Could not save language.", "Salvataggio lingua non riuscito."));
+}
+
 // Body is UTF-8 SSID, one NUL separator, UTF-8 WPA passphrase.
 static esp_err_t configure(httpd_req_t *req)
 {
     char data[96] = {0};
     size_t len = req->content_len;
     if (len < 10 || len > sizeof(data) || !receive(req, data, len))
-        return reject(req, "Controlla nome rete e password.");
+        return reject(req, UI("Check the network name and password.", "Controlla nome rete e password."));
     size_t n = strnlen(data, len);
     if (!n || n > 32 || n >= len || len-n-1 < 8 || len-n-1 > 63 ||
         memchr(data+n+1, 0, len-n-1))
-        return reject(req, "Rete WPA2, nome 1-32 byte e password 8-63 byte.");
+        return reject(req, UI("Use WPA2, a 1-32 byte name and an 8-63 byte password.", "Rete WPA2, nome 1-32 byte e password 8-63 byte."));
     nvs_handle_t h;
-    if (nvs_open("tinymfp", NVS_READWRITE, &h) != ESP_OK) return reject(req, "NVS non disponibile.");
+    if (nvs_open("tinymfp", NVS_READWRITE, &h) != ESP_OK) return reject(req, UI("NVS unavailable.", "NVS non disponibile."));
     esp_err_t err = nvs_set_blob(h, "wifi", data, len);
     if (err == ESP_OK) err = nvs_commit(h);
     nvs_close(h);
     explicit_bzero(data, sizeof(data));
-    if (err != ESP_OK) return reject(req, "Salvataggio non riuscito.");
-    return restart(req, "Rete salvata. Leggi il nuovo indirizzo sul display dopo il riavvio.");
+    if (err != ESP_OK) return reject(req, UI("Could not save settings.", "Salvataggio non riuscito."));
+    return restart(req, UI("Network saved. Check the display for the new address after restart.", "Rete salvata. Leggi il nuovo indirizzo sul display dopo il riavvio."));
 }
 
 static esp_err_t save_network(httpd_req_t *req)
 {
     if (!authorized(req)) return ESP_FAIL;
-    if (!job_maintenance(true)) return reject(req,"Sospendi la stampa e attendi la fine del lavoro.");
+    if (!job_maintenance(true)) return reject(req,UI("Pause printing and wait for the job to finish.", "Sospendi la stampa e attendi la fine del lavoro."));
     esp_err_t result=configure(req);
     job_maintenance(false);
     return result;
@@ -338,8 +378,8 @@ static esp_err_t save_preferences(httpd_req_t *req)
     if (!authorized(req)) return ESP_FAIL;
     preferences_t next;
     if (setup || req->content_len!=sizeof(next) || !receive(req,&next,sizeof(next)) ||
-        !preferences_valid(next)) return reject(req,"Impostazioni non valide.");
-    if (!job_maintenance(true)) return reject(req,"Sospendi la stampa e attendi la fine del lavoro.");
+        !preferences_valid(next)) return reject(req,UI("Invalid settings.", "Impostazioni non valide."));
+    if (!job_maintenance(true)) return reject(req,UI("Pause printing and wait for the job to finish.", "Sospendi la stampa e attendi la fine del lavoro."));
     nvs_handle_t h;
     esp_err_t err=nvs_open("tinymfp",NVS_READWRITE,&h);
     if (err==ESP_OK) {
@@ -352,8 +392,8 @@ static esp_err_t save_preferences(httpd_req_t *req)
         display_wake();
     }
     job_maintenance(false);
-    if (err!=ESP_OK) return reject(req,"Salvataggio non riuscito.");
-    return httpd_resp_sendstr(req,"Impostazioni salvate. La coda resta in pausa.");
+    if (err!=ESP_OK) return reject(req,UI("Could not save settings.", "Salvataggio non riuscito."));
+    return httpd_resp_sendstr(req,UI("Settings saved. The queue stays paused.", "Impostazioni salvate. La coda resta in pausa."));
 }
 
 // The machine credential can read the USB trace and manage OTA.
@@ -367,7 +407,7 @@ static bool ota_authorized(httpd_req_t *req)
     bool ok = strlen(input) == 64 && psa_hash_compare(PSA_ALG_SHA_256,
         (const uint8_t *)input, 64, ota_digest, sizeof(ota_digest)) == PSA_SUCCESS;
     explicit_bzero(input, sizeof(input));
-    if (!ok) httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "Chiave OTA non valida");
+    if (!ok) httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, UI("Invalid OTA key", "Chiave OTA non valida"));
     return ok;
 }
 
@@ -376,9 +416,9 @@ static esp_err_t inspect_toner(httpd_req_t *req)
     if (!ota_authorized(req)) return ESP_FAIL;
     char c;
     if (setup || req->content_len!=1 || !receive(req,&c,1) || c!='1' || !toner_request())
-        return reject(req,"Metti la coda in pausa e attendi che la Samsung sia disponibile.");
+        return reject(req,UI("Pause the queue and wait for the Samsung to become available.", "Metti la coda in pausa e attendi che la Samsung sia disponibile."));
     display_wake();
-    return httpd_resp_sendstr(req,"Lettura stato e toner richiesta.");
+    return httpd_resp_sendstr(req,UI("Status and toner refresh requested.", "Lettura stato e toner richiesta."));
 }
 
 static esp_err_t inspect_samsung(httpd_req_t *req)
@@ -389,9 +429,9 @@ static esp_err_t inspect_samsung(httpd_req_t *req)
     // capability checks are restricted to the paired machine.
     if (setup || req->content_len!=1 || !receive(req,&kind,1) ||
         (kind!='A' && (!httpd_req_get_hdr_value_len(req,"X-TinyMFP-OTA") || !samsung_request(kind))))
-        return reject(req,"Operazione non disponibile");
+        return reject(req,UI("Operation unavailable", "Operazione non disponibile"));
     int n=samsung_probe(kind,buf,sizeof(buf));
-    if (!n) return reject(req,"Verifica coda e porta USB");
+    if (!n) return reject(req,UI("Check the queue and USB port", "Verifica coda e porta USB"));
     if (n<0) return httpd_resp_send_500(req);
     httpd_resp_set_type(req,"application/json");
     httpd_resp_set_hdr(req,"Cache-Control","no-store");
@@ -403,7 +443,7 @@ static esp_err_t inspect_card(httpd_req_t *req)
     if (!ota_authorized(req)) return ESP_FAIL;
     char c,buf[256];
     if (setup || req->content_len!=1 || !receive(req,&c,1) || c!='1' ||
-        !job_maintenance(true)) return reject(req,"Metti la coda in pausa e attendi.");
+        !job_maintenance(true)) return reject(req,UI("Pause the queue and wait.", "Metti la coda in pausa e attendi."));
     int n=card_probe(buf,sizeof(buf));
     job_maintenance(false);
     if (n<0 || (size_t)n>=sizeof(buf)) return httpd_resp_send_500(req);
@@ -432,7 +472,7 @@ static esp_err_t ota_info(httpd_req_t *req)
     toner_json(toner);
     preferences_t pref=preferences_read();
     bool present, armed;
-    output_status(paper,sizeof(paper),&present,&armed);
+    output_status(paper,sizeof(paper),&present,&armed,NULL);
     job_view_t j=job_view();
     engine_json(engine,sizeof(engine),j.id);
     portENTER_CRITICAL(&lock);
@@ -469,34 +509,34 @@ static esp_err_t install(httpd_req_t *req)
     size_t left = req->content_len;
     static uint8_t buf[4096];
     if (!target || left < sizeof(buf) || left > target->size || !receive(req, buf, sizeof(buf)))
-        return reject(req, "Dimensione firmware non valida.");
+        return reject(req, UI("Invalid firmware size.", "Dimensione firmware non valida."));
     // Refuse the Test 01 image: it predates the two-slot partition layout.
     esp_app_desc_t desc;
     memcpy(&desc, buf + sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t), sizeof(desc));
     if (buf[0] != ESP_IMAGE_HEADER_MAGIC || desc.magic_word != ESP_APP_DESC_MAGIC_WORD ||
         strncmp(desc.project_name, "tinymfp", sizeof(desc.project_name)) ||
         strncmp(desc.version, "2.", 2))
-        return reject(req, "Serve tinymfp.bin della serie 2 per Guition P4.");
+        return reject(req, UI("Select a 2.x tinymfp.bin built for Guition P4.", "Serve tinymfp.bin della serie 2 per Guition P4."));
     esp_ota_handle_t out;
     esp_err_t err = esp_ota_begin(target, OTA_WITH_SEQUENTIAL_WRITES, &out);
-    if (err != ESP_OK) return reject(req, "Slot OTA non disponibile.");
+    if (err != ESP_OK) return reject(req, UI("OTA slot unavailable.", "Slot OTA non disponibile."));
     while (left) {
         size_t n = left < sizeof(buf) ? left : sizeof(buf);
         if ((left != req->content_len && !receive(req, buf, n)) || esp_ota_write(out, buf, n) != ESP_OK) {
             esp_ota_abort(out);
-            return reject(req, "Trasferimento interrotto. Nessun cambio di slot.");
+            return reject(req, UI("Transfer interrupted. Slot unchanged.", "Trasferimento interrotto. Nessun cambio di slot."));
         }
         left -= n;
     }
     if (esp_ota_end(out) != ESP_OK || esp_ota_set_boot_partition(target) != ESP_OK)
-        return reject(req, "Verifica dell'immagine fallita.");
-    return restart(req, "Firmware verificato. Riavvio in corso.");
+        return reject(req, UI("Image verification failed.", "Verifica dell'immagine fallita."));
+    return restart(req, UI("Firmware verified. Restarting.", "Firmware verificato. Riavvio in corso."));
 }
 
 static esp_err_t upgrade(httpd_req_t *req)
 {
     if (!ota_authorized(req)) return ESP_FAIL;
-    if (!job_maintenance(true)) return reject(req,"Sospendi la stampa e attendi la fine del lavoro.");
+    if (!job_maintenance(true)) return reject(req,UI("Pause printing and wait for the job to finish.", "Sospendi la stampa e attendi la fine del lavoro."));
     esp_err_t result=install(req);
     job_maintenance(false);
     return result;
@@ -513,7 +553,7 @@ static esp_err_t start_web(void)
     cfg.prvtkey_pem = tls + 4096;
     cfg.prvtkey_len = strlen((char *)tls+4096)+1;
     cfg.httpd.stack_size = 14336;
-    cfg.httpd.max_uri_handlers = 15;
+    cfg.httpd.max_uri_handlers = 16;
     cfg.httpd.lru_purge_enable = true;
     httpd_handle_t http;
     esp_err_t err = httpd_ssl_start(&http, &cfg);
@@ -527,6 +567,7 @@ static esp_err_t start_web(void)
         {.uri="/refresh", .method=HTTP_POST, .handler=refresh_panel},
         {.uri="/paper", .method=HTTP_POST, .handler=print_mode},
         {.uri="/preferences", .method=HTTP_POST, .handler=save_preferences},
+        {.uri="/language", .method=HTTP_POST, .handler=save_language},
         {.uri="/wifi", .method=HTTP_POST, .handler=save_network},
         {.uri="/samsung-probe", .method=HTTP_POST, .handler=inspect_samsung},
         {.uri="/card-probe", .method=HTTP_POST, .handler=inspect_card},
@@ -566,8 +607,7 @@ static bool saved_network(wifi_config_t *station)
 static esp_err_t launch(void)
 {
     boot_id = esp_random();
-    CHECK_NET(nvs_flash_init());
-    load_preferences();
+    CHECK_NET(nvs_status);
     CHECK_NET(esp_netif_init());
     CHECK_NET(esp_event_loop_create_default());
     events = xEventGroupCreate();
@@ -582,7 +622,7 @@ static esp_err_t launch(void)
     snprintf(code, sizeof(code), "%08u", (unsigned)(esp_random() % 100000000));
     wifi_config_t station = {0};
     if (saved_network(&station)) {
-        show("Connessione Wi-Fi...", "Rete a 2,4 GHz", false);
+        show(UI("Connecting to Wi-Fi...", "Connessione Wi-Fi..."), UI("2.4 GHz network", "Rete a 2,4 GHz"), false);
         CHECK_NET(esp_wifi_set_mode(WIFI_MODE_STA));
         CHECK_NET(esp_wifi_set_config(WIFI_IF_STA, &station));
         explicit_bzero(&station, sizeof(station));
@@ -612,11 +652,11 @@ static esp_err_t launch(void)
                     portEXIT_CRITICAL(&lock);
                     char url[48];
                     snprintf(url, sizeof(url), "https://" IPSTR, IP2STR(&addr));
-                    show("Wi-Fi connesso", url, true);
-                    ESP_LOGI(TAG, "Web pronto %s", url);
+                    show(UI("Wi-Fi connected", "Wi-Fi connesso"), url, true);
+                    ESP_LOGI(TAG, "Web ready %s", url);
                     bits = xEventGroupWaitBits(events, JOINED | LOST, pdTRUE, pdFALSE, portMAX_DELAY);
                 }
-                show("Riconnessione Wi-Fi...", "", false);
+                show(UI("Reconnecting to Wi-Fi...", "Riconnessione Wi-Fi..."), "", false);
                 failures=0;
             } else if (failures<6) ++failures;
             vTaskDelay(pdMS_TO_TICKS(retry_delay_ms(serving,failures)));
@@ -636,19 +676,19 @@ static esp_err_t launch(void)
     CHECK_NET(esp_wifi_start());
     CHECK_NET(start_web());
     show("Wi-Fi   " AP_NAME, "https://192.168.4.1", true);
-    ESP_LOGI(TAG, "AP " AP_NAME " attivo, HTTPS pronto");
+    ESP_LOGI(TAG, "AP " AP_NAME " active, HTTPS ready");
     return ESP_OK;
 }
 
 static void task(void *arg)
 {
     esp_err_t err = launch();
-    if (err != ESP_OK) show("Errore di rete", esp_err_to_name(err), false);
+    if (err != ESP_OK) show(UI("Network error", "Errore di rete"), esp_err_to_name(err), false);
     vTaskDelete(NULL);
 }
 
 void network_start(void)
 {
-    if (xTaskCreate(task, "rete", 12288, NULL, 4, NULL) != pdPASS)
-        show("Errore di rete", "Memoria insufficiente", false);
+    if (xTaskCreate(task, "network", 12288, NULL, 4, NULL) != pdPASS)
+        show(UI("Network error", "Errore di rete"), UI("Out of memory", "Memoria insufficiente"), false);
 }

@@ -203,7 +203,7 @@ static bool flush_band(qpdl_t *q,unsigned lines)
     return true;
 }
 
-// K screen E from tests/screens.py: two 45-degree clusters on an 8x8
+// K screen E: two 45-degree clusters on an 8x8
 // tile. Each entry is the first 8-bit K density that inks that dot.
 // The chart rounds 10% to 26, whereas CUPS emits 25 for 90% white.
 // The dot at (4,5) lights at either level so both reproduce the chart.

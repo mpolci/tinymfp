@@ -1,3 +1,4 @@
+#include "ui_language.h"
 #include "usb_print.h"
 #include "samples.h"
 #if defined(ESP_PLATFORM) || defined(TEST_SPILL)
@@ -79,7 +80,7 @@ bool output_recent(void)
 }
 static bool automatic;
 static unsigned selected_sample;
-static const char *result="In pausa";
+static const char *result="";
 
 // Do not invalidate the generation of a document already going to USB.
 // Only an idle, unrestricted automatic session may survive a link loss.
@@ -92,7 +93,7 @@ void output_network_lost(bool physical)
         deadline=0;
         selected_sample=0;
         automatic=false;
-        result="Pausa dopo perdita Wi-Fi";
+        result=UI("Paused after Wi-Fi loss", "Pausa dopo perdita Wi-Fi");
     }
     UNLOCK();
 }
@@ -107,7 +108,7 @@ void output_detected(printer_port_t target)
         deadline=0;
         automatic=false;
         selected_sample=0;
-        result="In pausa";
+        result=UI("Paused", "In pausa");
     }
     UNLOCK();
 }
@@ -125,7 +126,7 @@ static void expire_pair(int64_t t)
         automatic=false;
         selected_sample=0;
         deadline=0;
-        result="In pausa";
+        result=UI("Paused", "In pausa");
     }
 }
 
@@ -151,7 +152,7 @@ bool output_sample(unsigned id)
         automatic=id==SAMPLE_PAIR;
         selected_sample=automatic?1:id;
         deadline=id?t+30:0;
-        result="In pausa";
+        result=UI("Paused", "In pausa");
     }
     UNLOCK();
     return ok;
@@ -168,13 +169,13 @@ bool output_mode_set(paper_mode_t mode)
         selected_sample=0;
         automatic=mode==PAPER_AUTO;
         deadline=mode==PAPER_ONCE?until:0;
-        result="In pausa";
+        result=UI("Paused", "In pausa");
     }
     UNLOCK();
     return ok;
 }
 
-void output_status(char *label,size_t size,bool *present,bool *armed)
+void output_status(char *label,size_t size,bool *present,bool *armed,bool *sample_pair)
 {
     int64_t t=now();
     LOCK();
@@ -182,10 +183,15 @@ void output_status(char *label,size_t size,bool *present,bool *armed)
     printer_port_t current=port;
     *present=current.endpoint!=0;
     *armed=*present && (automatic || deadline>t);
-    const char *text=automatic && selected_sample?"Prova automatica 01+02":automatic?"Stampa automatica":*armed && selected_sample?"Prova Mac":*armed?"Prossimo lavoro su carta":result;
+    if (sample_pair) *sample_pair=automatic && selected_sample;
+    const char *text=automatic && selected_sample?UI("Automatic test 01+02", "Prova automatica 01+02"):
+                     automatic?UI("Automatic printing", "Stampa automatica"):
+                     *armed && selected_sample?UI("Mac test", "Prova Mac"):
+                     *armed?UI("Next job on paper", "Prossimo lavoro su carta"):
+                     result[0]?result:UI("Paused", "In pausa");
     UNLOCK();
     if (*present) snprintf(label,size,"%s / USB IF %u OUT 0x%02X",text,current.interface,current.endpoint);
-    else snprintf(label,size,"In pausa / Samsung USB assente");
+    else snprintf(label,size,UI("Paused / Samsung USB absent", "In pausa / Samsung USB assente"));
 }
 
 void output_begin(spool_t *s)
@@ -201,7 +207,7 @@ void output_begin(spool_t *s)
         if (!automatic) selected_sample=0;
         s->generation=generation;
         s->target=port;
-        result="Preparazione stampa";
+        result=UI("Preparing print", "Preparazione stampa");
     }
     UNLOCK();
 }
@@ -380,7 +386,7 @@ bool output_finish(spool_t *s,bool valid)
     }
     LOCK();
     bool enabled=s->generation==generation;
-    if (enabled) result="Invio USB";
+    if (enabled) result=UI("Sending over USB", "Invio USB");
     UNLOCK();
     // Only validated real jobs may trigger a preflight. Recheck the
     // generation after a possible wake before transmitting any page.
@@ -405,7 +411,7 @@ bool output_finish(spool_t *s,bool valid)
                 deadline=0;
             }
         } else if (!sent && valid && !canceled) automatic=false;
-        result=sent?"Invio USB completato":canceled?"Lavoro annullato":!match?"Prova Mac rifiutata":valid?"Errore invio USB":"Lavoro scartato";
+        result=sent?UI("USB transfer complete", "Invio USB completato"):canceled?UI("Job canceled", "Lavoro annullato"):!match?UI("Mac test rejected", "Prova Mac rifiutata"):valid?UI("USB transfer error", "Errore invio USB"):UI("Job discarded", "Lavoro scartato");
     }
     UNLOCK();
     release(s);

@@ -1,3 +1,4 @@
+#include "ui_language.h"
 #include "wake.h"
 #include "device_status.h"
 #include "usb_print.h"
@@ -42,7 +43,7 @@ static bool wait_previous(const spool_t *job,int port)
 {
     int64_t start=now_us();
     const int64_t limit=start+90000000;
-    message="Attesa lavoro precedente";
+    message=UI("Waiting for previous job", "Attesa lavoro precedente");
     USB_EVENT("wait_previous",port,job!=NULL);
     while (port_wake_candidate(port) && now_us()<limit && allowed(job)) {
         for (int i=0;i<8 && allowed(job) && now_us()<limit;i++) pause_probe();
@@ -50,7 +51,7 @@ static bool wait_previous(const spool_t *job,int port)
         port=read_fresh_port();
     }
     bool ok=allowed(job) && port==PORT_READY && now_us()<limit;
-    message=ok?"USB disponibile":!allowed(job)?"Lavoro annullato":"USB non disponibile";
+    message=ok?UI("USB ready", "USB disponibile"):!allowed(job)?UI("Job canceled", "Lavoro annullato"):UI("USB unavailable", "USB non disponibile");
     USB_EVENT("wait_end",(now_us()-start)/1000,port);
     return ok;
 }
@@ -59,28 +60,28 @@ static bool prepare(const spool_t *job)
 {
     elapsed=0;
     first_ready=0;
-    message="Controllo Samsung";
+    message=UI("Checking Samsung", "Controllo Samsung");
     int before=read_fresh_port();
     USB_EVENT("initial",before,job!=NULL);
-    if (!allowed(job)) { message="Lavoro annullato"; return false; }
+    if (!allowed(job)) { message=UI("Job canceled", "Lavoro annullato"); return false; }
     if (before==PORT_READY) {
-        message="USB disponibile";
+        message=UI("USB ready", "USB disponibile");
         return true;
     }
     if (!port_wake_candidate(before)) {
-        message="Stampante non pronta";
+        message=UI("Printer not ready", "Stampante non pronta");
         return false;
     }
     if (output_recent()) return wait_previous(job,before);
-    message="Risveglio Samsung";
+    message=UI("Waking Samsung", "Risveglio Samsung");
     int64_t start=now_us();
     ++count;
     USB_EVENT("wake",count,before);
     bool ok=output_wake(job);
     USB_EVENT("wake_end",count,ok);
-    if (!ok) message="Invio USB non riuscito";
+    if (!ok) message=UI("USB transfer failed", "Invio USB non riuscito");
     else {
-        message="Attesa Samsung";
+        message=UI("Waiting for Samsung", "Attesa Samsung");
         int64_t stable_since=-1;
         ok=false;
         while (now_us()-start<LIMIT_US && allowed(job)) {
@@ -95,15 +96,15 @@ static bool prepare(const spool_t *job)
                     ok=true;
                     break;
                 }
-                message="Stabilizzazione Samsung";
+                message=UI("Waiting for stable status", "Stabilizzazione Samsung");
             } else {
                 if (stable_since>=0) USB_EVENT("stable_lost",(t-stable_since)/1000,port);
                 stable_since=-1;
-                message="Attesa Samsung";
+                message=UI("Waiting for Samsung", "Attesa Samsung");
             }
             pause_probe();
         }
-        message=!allowed(job)?"Lavoro annullato":ok?"Risveglio confermato":"Risveglio non confermato";
+        message=!allowed(job)?UI("Job canceled", "Lavoro annullato"):ok?UI("Wake confirmed", "Risveglio confermato"):UI("Wake not confirmed", "Risveglio non confermato");
     }
     elapsed=(now_us()-start)/1000;
     USB_EVENT("wake_check",elapsed,ok);

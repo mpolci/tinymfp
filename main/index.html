@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TinyMFP · CLP-365</title>
@@ -49,80 +49,85 @@ output:empty{display:none}
 #options{scroll-margin:88px}#startup{font-weight:600;color:var(--teal)}
 @media(max-width:640px){.pair{grid-template-columns:1fr}body{padding:18px 12px}section,details{padding:16px}.marks{gap:3px}.marks i{width:8px;height:19px}.actions{gap:0}}
 </style>
-<header><div><small>TINYMFP &nbsp; / &nbsp; SERVER DI STAMPA</small><h1>Samsung CLP-365</h1></div><div class="marks" aria-hidden="true"><i></i><i></i><i></i><i></i></div></header>
-<section id="login"><h2>Accesso locale</h2><form id="auth"><label for="pin">Codice web sul display</label>
+<header><div><small data-it="TINYMFP &nbsp; / &nbsp; SERVER DI STAMPA">TINYMFP &nbsp; / &nbsp; PRINT SERVER</small><h1>Samsung CLP-365</h1></div><div class="marks" aria-hidden="true"><i></i><i></i><i></i><i></i></div></header>
+<section id="login"><h2 data-it="Accesso locale">Local access</h2><form id="auth"><label for="pin" data-it="Codice web sul display">Web PIN on the display</label>
 <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required>
-<button>Accedi</button></form></section>
+<button data-it="Accedi">Sign in</button></form></section>
 <output id="message" aria-live="polite"></output>
 <main hidden id="panel">
 <section id="control">
-<small>SESSIONE ATTUALE</small>
+<small data-it="SESSIONE ATTUALE">CURRENT SESSION</small>
 <h2 id="mode"></h2><p id="paper"></p>
-<div class="actions"><button id="arm">Abilita una stampa</button><button class="alt" id="auto">Attiva per questa sessione</button></div>
-<button hidden id="pause">Sospendi stampa</button>
-<p id="future"></p><button id="editOptions">Cambia avvio e display</button></section>
+<div class="actions"><button id="arm" data-it="Abilita una stampa">Allow one job</button><button class="alt" id="auto" data-it="Attiva per questa sessione">Enable for this session</button></div>
+<button hidden id="pause" data-it="Sospendi stampa">Pause printing</button>
+<p id="future"></p><button id="editOptions" data-it="Cambia avvio e display">Edit startup and display</button></section>
 <div class="pair">
-<section id="queue"><small id="number">CODA</small><h2 id="phase"></h2><p id="engine" hidden></p>
+<section id="queue"><small id="number" data-it="CODA">QUEUE</small><h2 id="phase"></h2><p id="engine" hidden></p>
 <div id="progress" hidden><p id="pages"></p><progress max="100" value="0"></progress></div>
-<p id="job"></p><p id="warning"></p><button hidden id="cancel" class="alt">Annulla lavoro</button></section>
-<section><small>STAMPANTE E SCHEDA</small><h2 id="device"></h2>
-<p id="verify" hidden>Da verificare</p>
+<p id="job"></p><p id="warning"></p><button hidden id="cancel" class="alt" data-it="Annulla lavoro">Cancel job</button></section>
+<section><small data-it="STAMPANTE E SCHEDA">PRINTER AND BOARD</small><h2 id="device"></h2>
+<p id="verify" hidden data-it="Da verificare">Unverified</p>
 <p id="portNote" hidden></p>
-<button id="wake" hidden>Risveglia Samsung</button><p id="wakeResult" aria-live="polite"></p>
+<button id="wake" hidden data-it="Risveglia Samsung">Wake Samsung</button><p id="wakeResult" aria-live="polite"></p>
 <p id="tonerLevels" aria-live="polite" hidden></p>
 <div id="levels" hidden>
 <span id="ink0" style="--color:#102e40"></span><span id="ink1" style="--color:#009bca"></span>
 <span id="ink2" style="--color:#d54780"></span><span id="ink3" style="--color:#e9b600"></span>
 </div>
 <p id="tonerHint" hidden></p>
-<button id="toner" class="alt" hidden>Leggi toner</button>
+<button id="toner" class="alt" hidden data-it="Leggi toner">Read toner levels</button>
 <p id="live"></p>
-<button class="alt" id="refresh">Rileggi stato e riattiva display</button></section></div>
-<details id="usage"><summary>Contatori della Samsung</summary>
+<button class="alt" id="refresh" data-it="Rileggi stato e riattiva display">Refresh status and wake display</button></section></div>
+<details id="usage"><summary data-it="Contatori della Samsung">Samsung page counters</summary>
 <p id="usageNote"></p>
 <p id="usageResult" aria-live="polite"></p>
-<button id="readUsage" class="alt" disabled>Leggi contatori</button>
+<button id="readUsage" class="alt" disabled data-it="Leggi contatori">Read counters</button>
 </details>
-<details><summary>Diagnostica</summary>
+<details><summary data-it="Diagnostica">Diagnostics</summary>
 <p id="samsungInfo" hidden></p><p id="usbPort"></p>
 <p id="host"></p><div id="devices"></div><p id="usbStats"></p><p id="radio"></p>
 <p id="storage"></p><p id="stats"></p></details>
-<details id="options"><summary>Avvio e display</summary>
+<details id="options"><summary data-it="Avvio e display">Startup and display</summary>
 <p id="startup"></p><p id="saveHint" hidden></p><form id="preferences">
-<label for="power">Dopo il collegamento all’alimentazione</label>
-<select id="power"><option value="0">Lascia la coda in pausa</option><option value="1">Attiva la stampa automatica</option></select>
-<p>La Samsung deve essere già collegata e riconosciuta. Dopo un aggiornamento o un riavvio software la coda resta in pausa.</p>
-<label for="normal">Luminosità attiva (%)</label><input id="normal" required type="number" min="1" max="100">
-<label for="dim">Luminosità dopo 90 secondi (%)</label><input id="dim" required type="number" min="1" max="100">
-<label for="off">Spegnimento dopo quanti minuti?</label><input id="off" required type="number" min="0" max="60">
-<p>Da 2 a 60 minuti oppure 0 per lasciarlo acceso. Lo spegnimento richiede almeno un tocco dall’avvio.</p>
-<button>Salva avvio e display</button></form></details>
-<details id="config"><summary>Configura Wi-Fi</summary>
-<p>Usa una rete WPA2 a 2,4 GHz. Dopo il riavvio troverai sul display il nuovo indirizzo e il codice web.</p>
-<form id="network"><label for="ssid">Nome della rete</label><input id="ssid" required maxlength="32" autocapitalize="off" spellcheck="false">
-<label for="password">Password della rete</label><input type="password" id="password" minlength="8" maxlength="63" autocomplete="new-password" required>
-<button>Salva e riavvia</button></form></details>
-<details><summary>Aggiorna firmware</summary><p>Seleziona solo tinymfp.bin 2.x compilato per questa Guition. Lascia alimentata la scheda fino al riavvio. Controlla la versione e lo slot sul display, poi ricarica la pagina e usa il nuovo codice.</p>
+<label for="power" data-it="Dopo il collegamento all’alimentazione">When power is connected</label>
+<select id="power"><option value="0" data-it="Lascia la coda in pausa">Leave the queue paused</option><option value="1" data-it="Attiva la stampa automatica">Enable automatic printing</option></select>
+<p data-it="La Samsung deve essere già collegata e riconosciuta. Dopo un aggiornamento o un riavvio software la coda resta in pausa.">The Samsung must already be connected and recognized. The queue stays paused after a firmware update or software restart.</p>
+<label for="normal" data-it="Luminosità attiva (%)">Active brightness (%)</label><input id="normal" required type="number" min="1" max="100">
+<label for="dim" data-it="Luminosità dopo 90 secondi (%)">Brightness after 90 seconds (%)</label><input id="dim" required type="number" min="1" max="100">
+<label for="off" data-it="Spegnimento dopo quanti minuti?">Turn off display after (minutes)</label><input id="off" required type="number" min="0" max="60">
+<p data-it="Da 2 a 60 minuti oppure 0 per lasciarlo acceso. Lo spegnimento richiede almeno un tocco dall’avvio.">Enter 2 to 60 minutes or 0 to keep the display on. The screen only turns off after at least one touch since startup.</p>
+<button data-it="Salva avvio e display">Save startup and display settings</button></form></details>
+<details id="config"><summary data-it="Configura Wi-Fi">Set up Wi-Fi</summary>
+<p data-it="Usa una rete WPA2 a 2,4 GHz. Dopo il riavvio troverai sul display il nuovo indirizzo e il codice web.">Use a 2.4 GHz WPA2 network. After restart the display shows the new address and web PIN.</p>
+<form id="network"><label for="ssid" data-it="Nome della rete">Network name</label><input id="ssid" required maxlength="32" autocapitalize="off" spellcheck="false">
+<label for="password" data-it="Password della rete">Network password</label><input type="password" id="password" minlength="8" maxlength="63" autocomplete="new-password" required>
+<button data-it="Salva e riavvia">Save and restart</button></form></details>
+<details><summary data-it="Aggiorna firmware">Update firmware</summary><p data-it="Seleziona solo tinymfp.bin 2.x compilato per questa Guition. Lascia alimentata la scheda fino al riavvio. Controlla la versione e lo slot sul display, poi ricarica la pagina e usa il nuovo codice.">Select only a 2.x tinymfp.bin built for this Guition board. Keep power connected until restart. Check the version and slot on the display, reload the page and enter the new PIN.</p>
 <form id="upgrade"><input type="file" id="binary" accept=".bin" required aria-label="Firmware">
-<button>Installa e riavvia</button></form></details>
-<button id="logout">Esci</button></main>
+<button data-it="Installa e riavvia">Install and restart</button></form></details>
+<details><summary>Language / Lingua</summary>
+<button id="language" data-it="English · Riavvia">Italiano · Restart</button></details>
+<button id="logout" data-it="Esci">Sign out</button></main>
 <script>
+const italian=document.documentElement.lang==='it';
+const ui=(en,it)=>italian?it:en;
+if(italian) for(const node of document.querySelectorAll('[data-it]')) node.textContent=node.dataset.it;
 const el=id=>document.getElementById(id);
 const hex=n=>n.toString(16).padStart(2,'0').toUpperCase();
 function showPrinter(s) {
   const state=s.present&&!s.setup?s.toner?.samsung:null;
   const port=s.device+(s.port>=0?' · 0x'+hex(s.port):'');
   const device=el('device'),details=el('samsungInfo'),note=el('portNote');
-  el('usbPort').textContent='Porta USB · '+port;
+  el('usbPort').textContent=ui('USB port · ','Porta USB · ')+port;
   const fault=s.port>=0 && !(s.port&0xc7) && (s.port&56)!==24;
   el('verify').hidden=!state||state.verified;
   details.hidden=!state;
   if(state){
     const unknown=state.name==='Unknown';
-    device.textContent=(unknown?'Stato sconosciuto':state.label)+(state.code?' · '+state.code:'');
+    device.textContent=(unknown?ui('Unknown status','Stato sconosciuto'):state.label)+(state.code?' · '+state.code:'');
     device.dataset.level=unknown?Math.max(1,state.level):state.level;
     const prefix=s.toner.raw.slice(0,4).map(hex).join(' ');
-    details.textContent='Samsung · '+state.name+' · '+prefix+' · '+state.age+' s fa';
+    details.textContent='Samsung · '+state.name+' · '+prefix+' · '+state.age+ui(' s ago',' s fa');
     if(fault && state.level<2){
       device.textContent=port;
       device.dataset.level=2;
@@ -135,8 +140,8 @@ function showPrinter(s) {
   }
   note.hidden=!!state||![0x98,0x90].includes(s.port);
   if(!note.hidden)note.textContent=s.port===0x98?
-    'Questo valore compare in standby, durante una stampa o con lo sportello aperto. Controlla la spia della Samsung.':
-    'Il pulsante blu può indicare standby. Se è accesa una spia di avviso, controlla la Samsung.';
+    ui('This status can mean standby, printing or an open cover. Check the Samsung lights.','Questo valore compare in standby, durante una stampa o con lo sportello aperto. Controlla la spia della Samsung.'):
+    ui('A blue button can mean standby. Check the printer if a warning light is on.','Il pulsante blu può indicare standby. Se è accesa una spia di avviso, controlla la Samsung.');
 }
 let token='',busy=false,timer;
 const say=msg=>el('message').textContent=msg;
@@ -145,7 +150,7 @@ async function request(path,body) {
   if(r.status===403) {
     clearInterval(timer);token='';
     el('login').hidden=false;el('panel').hidden=true;el('pin').value='';
-    throw Error('Accesso rifiutato. Attendi due secondi e inserisci il codice attuale del display.');
+    throw Error(ui('Access denied. Wait two seconds and enter the current PIN on the display.','Accesso rifiutato. Attendi due secondi e inserisci il codice attuale del display.'));
   }
   if(!r.ok)throw Error(await r.text());
   return r;
@@ -168,20 +173,21 @@ async function statusPage(first=false) {
         el('dim').value=dim;
         el('off').value=off;
       }
-      el('future').textContent=power?'Prossima accensione · Stampa automatica':'Prossima accensione · In pausa';
-      el('startup').textContent=(power?'Avvio automatico':'Avvio in pausa')+
-        ' · '+normal+'% attivo · '+dim+'% a riposo · '+(off?'spegnimento dopo '+off+' min':'sempre acceso');
+      el('future').textContent=power?ui('Next power-up · Automatic printing','Prossima accensione · Stampa automatica'):ui('Next power-up · Paused','Prossima accensione · In pausa');
+      el('startup').textContent=(power?ui('Automatic startup','Avvio automatico'):ui('Start paused','Avvio in pausa'))+
+        ' · '+normal+ui('% active · ','% attivo · ')+dim+ui('% idle · ','% a riposo · ')+(off?ui('off after ','spegnimento dopo ')+off+' min':ui('always on','sempre acceso'));
     }
-    el('live').textContent=s.setup?'Rete di configurazione':'Wi-Fi connesso';
-    el('stats').textContent='v'+s.firmware+' · '+s.slot+' · '+s.free+' MiB liberi · '+s.uptime+' s';
+    el('live').textContent=s.setup?ui('Setup network','Rete di configurazione'):ui('Wi-Fi connected','Wi-Fi connesso');
+    el('stats').textContent='v'+s.firmware+' · '+s.slot+' · '+s.free+ui(' MiB free · ',' MiB liberi · ')+s.uptime+' s';
     const reading=s.toner?.state==='reading';
     const active=s.state===3||s.state===5||!!s.waking||reading;
+    el('language').disabled=active||s.mode!==0;
     el('usage').hidden=s.setup;
-    const reason=!s.present?'Collega la Samsung.':active?'Attendi la fine del lavoro.':
-      s.mode!==0?'Sospendi la stampa per leggere i contatori.':s.recent?'Attendi due minuti dall’ultimo invio.':
-      !['PowerSave','Ready'].includes(s.toner?.samsung?.name)?'Attendi che la Samsung sia pronta o in standby.':'';
+    const reason=!s.present?ui('Connect the Samsung.','Collega la Samsung.'):active?ui('Wait for the job to finish.','Attendi la fine del lavoro.'):
+      s.mode!==0?ui('Pause printing before reading the counters.','Sospendi la stampa per leggere i contatori.'):s.recent?ui('Wait two minutes after the last transfer.','Attendi due minuti dall’ultimo invio.'):
+      !['PowerSave','Ready'].includes(s.toner?.samsung?.name)?ui('Wait for the Samsung to be ready or in standby.','Attendi che la Samsung sia pronta o in standby.'):'';
     el('readUsage').disabled=!!reason;
-    el('usageNote').textContent=reason||'La lettura interroga la stampante senza stampare un rapporto.';
+    el('usageNote').textContent=reason||ui('Reads the counters without printing a report.','La lettura interroga la stampante senza stampare un rapporto.');
     if(first||!s.present||s.recent)el('usageResult').textContent='';
     el('toner').hidden=s.setup||!s.present||s.mode!==0;
     el('toner').disabled=active;
@@ -190,66 +196,66 @@ async function statusPage(first=false) {
     el('levels').hidden=ink.hidden||!valid;
     el('tonerHint').hidden=ink.hidden||reading;
     if(!ink.hidden){
-      ink.textContent=reading?'Lettura toner in corso…':valid?'Toner stimati':
-        s.toner.state==='hidden'?'La stampante non mostra i livelli dei toner.':
-        ['idle','offline'].includes(s.toner.state)?'Toner in attesa di aggiornamento.':'Lettura toner non riuscita.';
-      el('tonerHint').textContent='Stato e toner si aggiornano a riposo e dopo la stampa, a coda libera.'+
-        (s.mode===0?'':' Per una lettura manuale sospendi la stampa.');
-      if(valid)['Nero','Ciano','Magenta','Giallo'].forEach((name,i)=>{
+      ink.textContent=reading?ui('Reading toner levels…','Lettura toner in corso…'):valid?ui('Estimated toner levels','Toner stimati'):
+        s.toner.state==='hidden'?ui('The printer is hiding toner levels.','La stampante non mostra i livelli dei toner.'):
+        ['idle','offline'].includes(s.toner.state)?ui('Waiting for a toner update.','Toner in attesa di aggiornamento.'):ui('Could not read toner levels.','Lettura toner non riuscita.');
+      el('tonerHint').textContent=ui('Status and toner levels refresh when idle and after printing.','Stato e toner si aggiornano a riposo e dopo la stampa, a coda libera.')+
+        (s.mode===0?'':ui(' Pause printing to refresh manually.',' Per una lettura manuale sospendi la stampa.'));
+      if(valid)[ui('Black','Nero'),ui('Cyan','Ciano'),'Magenta',ui('Yellow','Giallo')].forEach((name,i)=>{
         const label=el('ink'+i),value=s.toner.raw[i+4]+'%';
         label.textContent=name+' '+value;
         label.style.setProperty('--value',value);
       });
     }
     el('saveHint').hidden=!active && s.mode===0;
-    el('saveHint').textContent=active?'Attendi la fine del lavoro prima di salvare.':'Per salvare, premi prima «Sospendi stampa» in alto.';
-    el('usbStats').textContent='USB · Acquisizioni '+s.claims+' · Invii inclusi i risvegli '+s.sends;
-    if(Number.isInteger(s.pages_sent))el('usbStats').textContent+=' · Pagine inviate dal P4 da questo avvio '+s.pages_sent;
-    el('radio').textContent='Riconnessioni Wi-Fi '+s.reconnects+(s.reconnects?' · Ultima interruzione '+(s.outage_ms/1000).toFixed(1)+' s':'');
-    el('storage').textContent=s.sd_jobs?'microSD · Lavori verificati '+s.sd_jobs+' · Ultima eccedenza '+Math.ceil(s.sd_bytes/1024)+' KiB':'microSD · Nessun lavoro oltre i 12 MiB di RAM in questo avvio';
-    if(s.sd_cleanup_errors) el('storage').textContent+=' · Errori di pulizia '+s.sd_cleanup_errors;
+    el('saveHint').textContent=active?ui('Wait for the job to finish before saving.','Attendi la fine del lavoro prima di salvare.'):ui('Select “Pause printing” before saving.','Per salvare, premi prima «Sospendi stampa» in alto.');
+    el('usbStats').textContent=ui('USB · Claims ','USB · Acquisizioni ')+s.claims+ui(' · Transfers including wake requests ',' · Invii inclusi i risvegli ')+s.sends;
+    if(Number.isInteger(s.pages_sent))el('usbStats').textContent+=ui(' · Pages sent since startup ',' · Pagine inviate dal P4 da questo avvio ')+s.pages_sent;
+    el('radio').textContent=ui('Wi-Fi reconnections ','Riconnessioni Wi-Fi ')+s.reconnects+(s.reconnects?ui(' · Last outage ',' · Ultima interruzione ')+(s.outage_ms/1000).toFixed(1)+' s':'');
+    el('storage').textContent=s.sd_jobs?ui('microSD · Verified jobs ','microSD · Lavori verificati ')+s.sd_jobs+ui(' · Last overflow ',' · Ultima eccedenza ')+Math.ceil(s.sd_bytes/1024)+' KiB':ui('microSD · No jobs exceeded 12 MiB of RAM since startup','microSD · Nessun lavoro oltre i 12 MiB di RAM in questo avvio');
+    if(s.sd_cleanup_errors) el('storage').textContent+=ui(' · Cleanup errors ',' · Errori di pulizia ')+s.sd_cleanup_errors;
     el('wake').hidden=s.setup||!s.present||s.mode!==0;
     el('wake').disabled=active;
-    el('wakeResult').textContent=s.wake?'Ultima verifica · '+s.wake:'';
+    el('wakeResult').textContent=s.wake?ui('Last check · ','Ultima verifica · ')+s.wake:'';
     el('control').hidden=s.setup;
     el('queue').hidden=s.setup;
-    el('mode').textContent=['In pausa','Una stampa abilitata','Stampa automatica','Prova Mac'][s.mode];
-    if(s.mode===2 && s.paper && s.paper.startsWith('Prova automatica'))el('mode').textContent='Prova automatica 01 + 02';
-    el('paper').textContent=s.mode===2 && s.paper && s.paper.startsWith('Prova automatica')?'Solo i due campioni del Mac, prima nero e poi colore.':
-      !s.present?'Collega la Samsung alla porta USB.':
-      s.mode===3?'Solo il documento di prova selezionato dal Mac, entro 30 secondi.':
-      s.mode===1?'Il prossimo lavoro della rete può stampare entro 120 secondi.':
-      s.mode===2?'Stampa disponibile per i dispositivi della rete. Il pulsante di sospensione agisce solo sulla sessione corrente.':
-      'I lavori AirPrint sono sospesi. Verifica le code prima di abilitare la stampa.';
+    el('mode').textContent=[ui('Paused','In pausa'),ui('One job enabled','Una stampa abilitata'),ui('Automatic printing','Stampa automatica'),ui('Mac test','Prova Mac')][s.mode];
+    if(s.mode===2 && s.sample_pair)el('mode').textContent=ui('Automatic test 01 + 02','Prova automatica 01 + 02');
+    el('paper').textContent=s.mode===2 && s.sample_pair?ui('Two Mac samples only, black first and then color.','Solo i due campioni del Mac, prima nero e poi colore.'):
+      !s.present?ui('Connect the Samsung to the USB port.','Collega la Samsung alla porta USB.'):
+      s.mode===3?ui('Only the selected Mac test document is allowed, within 30 seconds.','Solo il documento di prova selezionato dal Mac, entro 30 secondi.'):
+      s.mode===1?ui('The next network job can print within 120 seconds.','Il prossimo lavoro della rete può stampare entro 120 secondi.'):
+      s.mode===2?ui('Network printing is enabled. Pausing affects this session only.','Stampa disponibile per i dispositivi della rete. Il pulsante di sospensione agisce solo sulla sessione corrente.'):
+      ui('AirPrint jobs are paused. Check the queues before enabling printing.','I lavori AirPrint sono sospesi. Verifica le code prima di abilitare la stampa.');
     for(const id of ['arm','auto']) {
       el(id).hidden=s.mode!==0||!s.present;
       el(id).disabled=active;
     }
     el('pause').hidden=s.mode===0;
     el('pause').disabled=active;
-    el('number').textContent=s.id?'LAVORO '+s.id:'CODA';
-    const sent=s.id>0&&s.state===9&&s.phase==='Invio USB completato';
+    el('number').textContent=s.id?ui('JOB ','LAVORO ')+s.id:ui('QUEUE','CODA');
+    const sent=s.id>0&&s.state===9&&s.simulate===false;
     const engine=sent&&!s.waking&&s.engine?.job===s.id&&s.engine.phase?s.engine:null;
-    el('phase').textContent=s.waking?s.wake:engine?engine.phase:s.id?s.phase:'Nessun lavoro';
+    el('phase').textContent=s.waking?s.wake:engine?engine.phase:s.id?s.phase:ui('No jobs','Nessun lavoro');
     const info=el('engine');
     info.hidden=!engine;
-    info.textContent=engine?'Invio USB completato'+
-      (Number.isInteger(engine.id)&&engine.id>0?' · ID Samsung '+engine.id:'')+
-      (Number.isInteger(engine.code)&&engine.code>=0?' · Codice 0x'+hex(engine.code):''):'';
+    info.textContent=engine?ui('USB transfer complete','Invio USB completato')+
+      (Number.isInteger(engine.id)&&engine.id>0?ui(' · Samsung ID ',' · ID Samsung ')+engine.id:'')+
+      (Number.isInteger(engine.code)&&engine.code>=0?ui(' · Code 0x',' · Codice 0x')+hex(engine.code):''):'';
     el('job').textContent=active||!s.id?'':s.job;
-    el('warning').textContent=sent?(engine?'Lo stato Samsung non garantisce l’uscita del foglio. ':'')+
-      'Se il foglio non esce, controlla carta, sportello e spie prima di inviarlo di nuovo. La Samsung può riprendere da sola dopo la ricarica.':'';
+    el('warning').textContent=sent?(engine?ui('Samsung status cannot confirm paper delivery. ','Lo stato Samsung non garantisce l’uscita del foglio. '):'')+
+      ui('If the page does not appear, check paper, covers and lights before resending. The printer may resume when you reload paper.','Se il foglio non esce, controlla carta, sportello e spie prima di inviarlo di nuovo. La Samsung può riprendere da sola dopo la ricarica.'):'';
     el('progress').hidden=s.state!==5;
-    el('pages').textContent=s.page?'Pagina '+s.page+(s.pages?' di '+s.pages:'')+' · '+s.percent+'%':'Ricezione in corso';
+    el('pages').textContent=s.page?ui('Page ','Pagina ')+s.page+(s.pages?ui(' of ',' di ')+s.pages:'')+' · '+s.percent+'%':ui('Receiving','Ricezione in corso');
     document.querySelector('progress').value=s.percent;
     el('cancel').hidden=!s.cancelable;
     el('cancel').dataset.job=s.id;
     for(const id of ['network','upgrade','preferences']) el(id).querySelector('button').disabled=active||s.mode!==0;
-    el('host').textContent=s.host==='ESP_OK'?'Host attivo · Dispositivi: '+s.count:s.host;
+    el('host').textContent=s.host==='ESP_OK'?ui('Host active · Devices: ','Host attivo · Dispositivi: ')+s.count:s.host;
     showPrinter(s);
-    el('live').textContent+=' · Display '+s.light+'% · Touch '+(s.touch?'attivo':'assente');
-    el('devices').textContent=s.devices.filter(Boolean).join('\n')||'Nessuna periferica collegata';
-  }catch(e){if(!busy)say(first||!token?e.message:'Scheda non raggiungibile. Controlla il display e ricarica la pagina.')}
+    el('live').textContent+=' · Display '+s.light+'% · Touch '+(s.touch?ui('active','attivo'):ui('absent','assente'));
+    el('devices').textContent=s.devices.filter(Boolean).join('\n')||ui('No devices connected','Nessuna periferica collegata');
+  }catch(e){if(!busy)say(first||!token?e.message:ui('Board unreachable. Check the display and reload the page.','Scheda non raggiungibile. Controlla il display e ricarica la pagina.'))}
 }
 el('auth').onsubmit=async e=>{e.preventDefault();say('');token=el('pin').value;await statusPage(true)};
 async function action(path,value){
@@ -265,10 +271,10 @@ el('editOptions').onclick=()=>{
   el('power').focus({preventScroll:true});
 };
 el('arm').onclick=()=>{
-  if(confirm('Abilitare il primo lavoro ricevuto dalla rete entro 120 secondi? Controlla prima che le code siano vuote.'))action('/paper','1')
+  if(confirm(ui('Allow the first job received within 120 seconds? Check that all queues are empty first.','Abilitare il primo lavoro ricevuto dalla rete entro 120 secondi? Controlla prima che le code siano vuote.')))action('/paper','1')
 };
 el('auto').onclick=()=>{
-  if(confirm('Abilitare la stampa per tutti i dispositivi della rete? Anche i lavori rimasti in coda potranno uscire. Questa scelta vale solo per la sessione corrente. Per le accensioni successive usa Avvio e display.'))action('/paper','2')
+  if(confirm(ui('Enable printing for all network devices? Pending jobs may also print. This applies to this session only. For future power-ups use Startup and display.','Abilitare la stampa per tutti i dispositivi della rete? Anche i lavori rimasti in coda potranno uscire. Questa scelta vale solo per la sessione corrente. Per le accensioni successive usa Avvio e display.')))action('/paper','2')
 };
 el('wake').onclick=()=>action('/wake','1');
 el('toner').onclick=()=>action('/toner','1');
@@ -277,49 +283,53 @@ el('readUsage').onclick=async()=>{
   busy=true;
   el('readUsage').disabled=true;
   const result=el('usageResult');
-  result.textContent='Lettura in corso…';
+  result.textContent=ui('Reading…','Lettura in corso…');
   try{
     const r=await (await request('/samsung-probe','A')).json();
     result.textContent=r.result==='ok'&&[r.mono,r.color].every(n=>Number.isSafeInteger(n)&&n>=0)?
-      'Ultima lettura · '+(r.mono+r.color)+' pagine · '+r.mono+' in nero · '+r.color+' a colori':
-      'Contatori non disponibili. Verifica lo stato della stampante.';
+      ui('Last reading · ','Ultima lettura · ')+(r.mono+r.color)+ui(' pages · ',' pagine · ')+r.mono+ui(' black · ',' in nero · ')+r.color+ui(' color',' a colori'):
+      ui('Counters unavailable. Check printer status.','Contatori non disponibili. Verifica lo stato della stampante.');
   }catch(e){result.textContent=e.message}
   finally{busy=false;await statusPage()}
 };
 el('pause').onclick=()=>action('/paper','0');
 el('cancel').onclick=()=>{
   const id=el('cancel').dataset.job;
-  if(confirm('Annullare il lavoro '+id+' prima dell’invio USB?'))action('/cancel',id)
+  if(confirm(ui('Cancel job ','Annullare il lavoro ')+id+ui(' before USB transfer?',' prima dell’invio USB?')))action('/cancel',id)
 };
 el('refresh').onclick=async()=>{await action('/refresh','1');setTimeout(statusPage,1500)};
+el('language').onclick=()=>{
+  if(confirm(ui('Switch to Italian and restart?','Passare alla lingua inglese e riavviare?')))
+    send('/language',ui('it','en'));
+};
 el('logout').onclick=()=>location.reload();
 async function send(path,body) {
   if(busy)return;
   busy=true;clearInterval(timer);
-  el('panel').hidden=true;say('Invio in corso…');
+  el('panel').hidden=true;say(ui('Sending…','Invio in corso…'));
   try{say(await (await request(path,body)).text());token=''}
-  catch(e){say(e.message+' Controlla il display prima di riprovare.');busy=false;if(token){el('panel').hidden=false;timer=setInterval(()=>statusPage(),2500)}}
+  catch(e){say(e.message+ui(' Check the display before retrying.',' Controlla il display prima di riprovare.'));busy=false;if(token){el('panel').hidden=false;timer=setInterval(()=>statusPage(),2500)}}
 }
 el('preferences').onsubmit=async e=>{
   e.preventDefault();
   const values=['power','normal','dim','off'].map(id=>Number(el(id).value));
   const [power,normal,dim,off]=values;
   if(!values.every(Number.isInteger)||power<0||power>1||normal<1||normal>100||dim<1||dim>normal||off<0||off===1||off>60)
-    return say('Controlla le luminosità e i minuti di spegnimento. La luminosità a riposo deve essere minore o uguale a quella attiva.');
-  if(power&&!confirm('Alla prossima accensione i dispositivi della rete potranno stampare, anche lavori in attesa. Attivare questa impostazione?'))return;
+    return say(ui('Check brightness and timeout. Idle brightness cannot exceed active brightness.','Controlla le luminosità e i minuti di spegnimento. La luminosità a riposo deve essere minore o uguale a quella attiva.'));
+  if(power&&!confirm(ui('Network devices will be able to print at the next power-up, including queued jobs. Enable automatic printing?','Alla prossima accensione i dispositivi della rete potranno stampare, anche lavori in attesa. Attivare questa impostazione?')))return;
   await action('/preferences',new Uint8Array([1,...values]));
 };
 el('network').onsubmit=e=>{
   e.preventDefault();
   const encode=s=>new TextEncoder().encode(s);
   const a=encode(el('ssid').value),b=encode(el('password').value);
-  if(a.length>32||b.length>63)return say('Nome rete massimo 32 byte e password massimo 63 byte.');
+  if(a.length>32||b.length>63)return say(ui('Network name must be at most 32 bytes and password at most 63 bytes.','Nome rete massimo 32 byte e password massimo 63 byte.'));
   el('password').value='';send('/wifi',new Uint8Array([...a,0,...b]));
 };
 el('upgrade').onsubmit=e=>{
   e.preventDefault();const f=el('binary').files[0];
-  if(f.size>3670016||f.size<4096)return say('Dimensione del file non valida.');
-  if(confirm('Installare '+f.name+' e riavviare la scheda?'))send('/ota',f);
+  if(f.size>3670016||f.size<4096)return say(ui('Invalid file size.','Dimensione del file non valida.'));
+  if(confirm(ui('Install ','Installare ')+f.name+ui(' and restart the board?',' e riavviare la scheda?')))send('/ota',f);
 };
 </script>
 </html>

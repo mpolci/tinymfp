@@ -3,7 +3,7 @@
 # Add an identifier only after matching the physical condition on this printer.
 VERIFIED={'Ready','PowerSave','FrontCoverOpen','Warmingup','FirstPaperEmpty','Printing'}
 
-LABELS={
+ITALIAN={
     'UsbCableOff':'Stato USB non disponibile',
     'NetworkCableOff':'Stato rete non disponibile',
     'PowerSave':'Standby',
@@ -61,7 +61,7 @@ LABELS={
 }
 for color,name,letter in [('Yellow','giallo','Y'),('Magenta','magenta','M'),
                           ('Cyan','ciano','C'),('Black','nero','K')]:
-    LABELS.update({
+    ITALIAN.update({
         'NonGenuineToner'+letter:f'Toner {name} non originale',
         'TonerKitFailure'+letter:f'Guasto toner {name}',
         'TonerKitTermination'+letter:f'Errore toner {name}',
@@ -71,4 +71,73 @@ for color,name,letter in [('Yellow','giallo','Y'),('Magenta','magenta','M'),
         color+'TonerExhausted':f'Toner {name} esaurito',
         color+'TonerReplace':f'Sostituire toner {name}',
         color+'TonerLow':f'Toner {name} in esaurimento',
+    })
+
+LABELS={
+    'UsbCableOff':'USB status unavailable',
+    'NetworkCableOff':'Network status unavailable',
+    'PowerSave':'Standby',
+    'MicroPowerSave':'Deep sleep',
+    'Ready':'Ready',
+    'Printing':'Printing',
+    'Warmingup':'Warming up',
+    'Recovery':'Self test',
+    'RecoveryTemperature':'Checking temperature',
+    'RecoveryLSU':'Checking laser',
+    'CTDMode':'Image calibration',
+    'CoolingMode':'Calibration',
+    'EDCMode':'Engine diagnostics',
+    'FirstPaperEmpty':'Check paper and tray',
+    'PaperJam0Tray1':'Paper jam in tray',
+    'PaperJam1':'Internal paper jam',
+    'ExitAreaJam':'Output paper jam',
+    'FirstPaperMismatch':'Wrong paper in tray',
+    'WrapJamError':'Paper wrapped in path',
+    'FuserOpenError':'Fuser fault',
+    'FuserHighError':'Fuser too hot',
+    'FuserLowError':'Fuser too cold',
+    'ThermistorOpenError':'Fuser sensor fault',
+    'LSUHsyncError':'Laser sync error',
+    'LSUMotorError':'Laser motor fault',
+    'MainMotorError':'Main motor fault',
+    'OutTempOpen':'Ambient sensor fault',
+    'NotProperTemp':'Temperature out of range',
+    'DEVError':'DEV sensor fault',
+    'WasteTankFull':'Check waste toner container',
+    'ITBError':'Transfer belt error',
+    'OPCEmpty':'Imaging unit missing',
+    'OPCInvalid':'Imaging unit error',
+    'CTDSensorError':'CTD sensor fault',
+    'ReplaceTransBelt':'Replace transfer belt',
+    'ReplaceTransSoon':'Transfer belt near end of life',
+    'ReplaceFuser':'Replace fuser',
+    'ReplaceFuserSoon':'Fuser near end of life',
+    'ReplaceImageUnit':'Replace imaging unit',
+    'ReplaceImageSoon':'Imaging unit near end of life',
+    'ReplaceTransferRoller':'Replace transfer roller',
+    'ReplaceTransferRollerSoon':'Transfer roller nearly worn',
+    'OutbinFull':'Output tray full',
+    'FrontCoverOpen':'Cover open',
+    'CoverOpen':'Cover open or paper jam',
+    'IPConflict':'IP address conflict',
+    'NWCardNotInstalled':'Wi-Fi card missing',
+    'ScanScannerLocked':'Scanner locked',
+    'ManualLoad':'Manual feed',
+    'ScanCoverOpen':'Scanner cover open',
+    'ScanPaperJamInFront':'Scanner input jam',
+    'ScanPaperJamInside':'Scanner paper jam',
+}
+for color in ('Yellow','Magenta','Cyan','Black'):
+    name=color.lower()
+    letter='K' if color=='Black' else color[0]
+    LABELS.update({
+        'NonGenuineToner'+letter:f'Non-genuine {name} toner',
+        'TonerKitFailure'+letter:f'{color} toner fault',
+        'TonerKitTermination'+letter:f'{color} toner error',
+        'TonerKitIssuingErr'+letter:f'{color} toner issue',
+        'TonerKitNotInst'+letter:f'{color} toner missing',
+        'InvalidTonerKit'+letter:f'Incompatible {name} toner',
+        color+'TonerExhausted':f'{color} toner empty',
+        color+'TonerReplace':f'Replace {name} toner',
+        color+'TonerLow':f'{color} toner low',
     })

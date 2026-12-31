@@ -1,4 +1,5 @@
 // Fixed 480 x 800 dashboard shared by the device and the LVGL desktop test.
+#include "ui_language.h"
 #include "panel_ui.h"
 #include "lvgl.h"
 #include "device_status.h"
@@ -58,8 +59,8 @@ static void render_printer(const panel_view_t *p)
     lv_obj_set_style_bg_color(accent,lv_color_hex(level>=2?RED:level?0xc68725:TEAL),0);
     if (samsung && p->samsung_code && p->samsung_code[0])
         lv_label_set_text_fmt(printer,"Samsung   /   %s",p->samsung_code);
-    else lv_label_set_text(printer,!p->usb_ok?"Errore USB":p->present?"Samsung collegata":"Samsung scollegata");
-    const char *status=!p->usb_ok?"Verifica hub e cavo USB":!p->present?"Verifica alimentazione e cavo USB":
+    else lv_label_set_text(printer,!p->usb_ok?UI("USB error", "Errore USB"):p->present?UI("Samsung connected", "Samsung collegata"):UI("Samsung disconnected", "Samsung scollegata"));
+    const char *status=!p->usb_ok?UI("Check hub and USB cable", "Verifica hub e cavo USB"):!p->present?UI("Check power and USB cable", "Verifica alimentazione e cavo USB"):
                        samsung?p->samsung_label:port_label(p->port);
     lv_obj_set_style_text_color(port,lv_color_hex(samsung?color:GRAY),0);
     lv_label_set_text(port,status);
@@ -68,7 +69,7 @@ static void render_printer(const panel_view_t *p)
     lv_obj_set_y(port,show?39:65);
     lv_obj_set_y(note,show?13:22);
     lv_obj_set_style_text_color(note,lv_color_hex(check?color:GRAY),0);
-    lv_label_set_text(note,check?"Da verificare":"Stima toner");
+    lv_label_set_text(note,check?UI("Unverified", "Da verificare"):UI("Toner estimate", "Stima toner"));
     visible(note,show || check);
     visible(toners,show);
     if (!show) return;
@@ -106,8 +107,8 @@ void panel_create(void)
 
     home=box(screen,0,66,480,660,PALE,0);
     lv_obj_t *banner=box(home,18,0,444,148,NAVY,18);
-    label(banner,22,18,400,F(20),MINT,"SESSIONE ATTUALE");
-    session=label(banner,22,46,403,F(32),WHITE,"Avvio in corso");
+    label(banner,22,18,400,F(20),MINT,UI("CURRENT SESSION", "SESSIONE ATTUALE"));
+    session=label(banner,22,46,403,F(32),WHITE,UI("Starting up", "Avvio in corso"));
     policy=label(banner,22,102,404,F(20),WHITE,"");
 
     lv_obj_t *state=box(home,18,162,444,114,WHITE,16);
@@ -135,8 +136,8 @@ void panel_create(void)
     visible(button,false);
 
     lv_obj_t *work=box(home,18,392,444,130,WHITE,16);
-    title=label(work,22,10,402,F(20),TEAL,"CODA DI STAMPA");
-    stage=label(work,22,39,403,F(24),NAVY,"In attesa");
+    title=label(work,22,10,402,F(20),TEAL,UI("PRINT QUEUE", "CODA DI STAMPA"));
+    stage=label(work,22,39,403,F(24),NAVY,UI("Waiting", "In attesa"));
     line2=label(work,22,76,402,F(20),GRAY,"");
     bar=lv_bar_create(work);
     lv_obj_set_size(bar,400,10);
@@ -153,7 +154,7 @@ void panel_create(void)
     tip=label(access,22,99,402,F(20),GRAY,"");
 
     tech=box(screen,18,66,444,654,WHITE,16);
-    label(tech,22,22,402,F(32),NAVY,"Diagnostica");
+    label(tech,22,22,402,F(32),NAVY,UI("Diagnostics", "Diagnostica"));
     for (int i=0;i<12;i++)
         detail[i]=label(tech,22,78+46*i,402,F(24),i==0 || i==5 || i==9?TEAL:GRAY,"");
     visible(tech,false);
@@ -170,60 +171,60 @@ void panel_render(const panel_view_t *p)
     visible(home,!diag);
     visible(tech,diag);
     if (diag) {
-        lv_label_set_text_fmt(detail[0],"USB HS  /  Hub VIA %s",p->via?"presente":"assente");
+        lv_label_set_text_fmt(detail[0],"USB HS  /  Hub VIA %s",p->via?UI("present", "presente"):UI("absent", "assente"));
         for (int i=0;i<4;i++) lv_label_set_text(detail[i+1],p->devices[i]);
         if (!p->devices[3][0]) lv_label_set_text(detail[4],p->hardware);
         if (!p->devices[2][0]) lv_label_set_text(detail[3],p->network);
-        lv_label_set_text_fmt(detail[5],"USB   /   Aperture %u   Invii %u",p->claims,p->sends);
-        if (p->port>=0) lv_label_set_text_fmt(detail[6],"0x%02X   %s",(unsigned)p->port,p->port==PORT_AMBIGUOUS?"Controlla le spie":port_label(p->port));
+        lv_label_set_text_fmt(detail[5],UI("USB   /   Claims %u   Sends %u", "USB   /   Aperture %u   Invii %u"),p->claims,p->sends);
+        if (p->port>=0) lv_label_set_text_fmt(detail[6],"0x%02X   %s",(unsigned)p->port,p->port==PORT_AMBIGUOUS?UI("Check printer lights", "Controlla le spie"):port_label(p->port));
         else lv_label_set_text(detail[6],port_label(p->port));
-        lv_label_set_text_fmt(detail[7],"SD   /   Lavori %u   /   %u KiB",p->sd_jobs,(p->sd_bytes+1023)/1024);
-        lv_label_set_text_fmt(detail[8],"PSRAM   %u MiB liberi su 32",p->free_mb);
+        lv_label_set_text_fmt(detail[7],UI("SD   /   Jobs %u   /   %u KiB", "SD   /   Lavori %u   /   %u KiB"),p->sd_jobs,(p->sd_bytes+1023)/1024);
+        lv_label_set_text_fmt(detail[8],UI("PSRAM   %u MiB free of 32", "PSRAM   %u MiB liberi su 32"),p->free_mb);
         lv_label_set_text_fmt(detail[9],"ESP32-P4    /    %s",p->firmware);
-        lv_label_set_text_fmt(detail[10],"Display %u%%    /    Touch %s",p->brightness,p->touch?"attivo":"assente");
-        lv_label_set_text_fmt(detail[11],"Acceso da %u h %02u min",p->seconds/3600,(p->seconds/60)%60);
+        lv_label_set_text_fmt(detail[10],"Display %u%%    /    Touch %s",p->brightness,p->touch?UI("active", "attivo"):UI("absent", "assente"));
+        lv_label_set_text_fmt(detail[11],UI("Uptime %u h %02u min", "Acceso da %u h %02u min"),p->seconds/3600,(p->seconds/60)%60);
     } else {
-        const char *mode=setup?"Configura Wi-Fi":p->mode==PAPER_AUTO?"Stampa automatica":
-            p->mode==PAPER_ONCE?"Una stampa":p->mode==PAPER_SAMPLE?"Prova Mac":"Stampa in pausa";
+        const char *mode=setup?UI("Set up Wi-Fi", "Configura Wi-Fi"):p->mode==PAPER_AUTO?UI("Automatic printing", "Stampa automatica"):
+            p->mode==PAPER_ONCE?UI("One job", "Una stampa"):p->mode==PAPER_SAMPLE?UI("Mac test", "Prova Mac"):UI("Printing paused", "Stampa in pausa");
         lv_label_set_text(session,mode);
         bool enable=target==PANEL_ENABLE;
         visible(button,true);
         lv_obj_set_style_bg_color(button,lv_color_hex(enable?TEAL:target==PANEL_PAUSE?NAVY:PALE),0);
         lv_obj_set_style_text_color(action,lv_color_hex(target?WHITE:GRAY),0);
         lv_obj_set_style_text_color(hint,lv_color_hex(target?WHITE:GRAY),0);
-        lv_label_set_text(action,enable?"Attiva stampa":target==PANEL_PAUSE?"Sospendi stampa":
-                          busy?"Lavoro in corso":setup?"Configurazione Wi-Fi":
-                          p->toner_busy?"Lettura toner":p->wake[0]?"Risveglio Samsung":"Comando non disponibile");
-        lv_label_set_text(hint,target?"Tieni premuto per 2 secondi":
-                          busy?"Attendi la fine del lavoro":setup?"Apri la pagina indicata sotto":
-                          p->toner_busy?"Attendi la risposta":!p->present?"Collega la Samsung":!p->touch?"Usa la pagina web":
-                          !p->code[0]?"Attendi la connessione":"Controlla lo stato della stampante");
-        lv_label_set_text(policy,p->automatic?"Prossima accensione  /  Automatica":"Prossima accensione  /  In pausa");
+        lv_label_set_text(action,enable?UI("Enable printing", "Attiva stampa"):target==PANEL_PAUSE?UI("Pause printing", "Sospendi stampa"):
+                          busy?UI("Job in progress", "Lavoro in corso"):setup?UI("Wi-Fi setup", "Configurazione Wi-Fi"):
+                          p->toner_busy?UI("Reading toner", "Lettura toner"):p->wake[0]?UI("Waking Samsung", "Risveglio Samsung"):UI("Unavailable", "Comando non disponibile"));
+        lv_label_set_text(hint,target?UI("Hold for 2 seconds", "Tieni premuto per 2 secondi"):
+                          busy?UI("Wait for the job to finish", "Attendi la fine del lavoro"):setup?UI("Open the page shown below", "Apri la pagina indicata sotto"):
+                          p->toner_busy?UI("Waiting for response", "Attendi la risposta"):!p->present?UI("Connect the Samsung", "Collega la Samsung"):!p->touch?UI("Use the web dashboard", "Usa la pagina web"):
+                          !p->code[0]?UI("Waiting for connection", "Attendi la connessione"):UI("Check printer status", "Controlla lo stato della stampante"));
+        lv_label_set_text(policy,p->automatic?UI("Next power-up  /  Automatic", "Prossima accensione  /  Automatica"):UI("Next power-up  /  Paused", "Prossima accensione  /  In pausa"));
         render_printer(p);
-        if (j.id) lv_label_set_text_fmt(title,"%s   /   %u",j.simulate?"SIMULAZIONE":"LAVORO",(unsigned)j.id);
-        else lv_label_set_text(title,"CODA DI STAMPA");
-        const char *phase=p->wake[0]?p->wake:j.id?j.message:"Nessun lavoro";
+        if (j.id) lv_label_set_text_fmt(title,"%s   /   %u",j.simulate?UI("SIMULATION", "SIMULAZIONE"):UI("JOB", "LAVORO"),(unsigned)j.id);
+        else lv_label_set_text(title,UI("PRINT QUEUE", "CODA DI STAMPA"));
+        const char *phase=p->wake[0]?p->wake:j.id?j.message:UI("No jobs", "Nessun lavoro");
         if (!p->wake[0] && j.id && j.state==9 && !j.simulate && p->engine && *p->engine)
             phase=p->engine;
-        if (!strcmp(phase,"Limite di stampa o microSD non disponibile")) phase="Verifica memoria e microSD";
+        if (!strcmp(phase,UI("Print limit or microSD unavailable", "Limite di stampa o microSD non disponibile"))) phase=UI("Check memory and microSD", "Verifica memoria e microSD");
         lv_obj_set_style_text_font(stage,strlen(phase)>27?F(20):F(24),0);
         lv_label_set_text(stage,phase);
         lv_obj_set_style_text_color(stage,lv_color_hex(j.state==8?RED:NAVY),0);
         if (busy && j.page) {
-            if (j.total) lv_label_set_text_fmt(line2,"Pagina %u di %u    /    %u%%",(unsigned)j.page,(unsigned)j.total,(unsigned)j.percent);
-            else lv_label_set_text_fmt(line2,"Pagina %u    /    %u%%",(unsigned)j.page,(unsigned)j.percent);
-        } else lv_label_set_text(line2,busy?"Ricezione dal dispositivo":j.state==9?p->summary:
-                        j.state==8?"Verifica la coda prima di riprovare":j.state==7?"Documento annullato":
-                        p->mode==PAPER_AUTO?"Coda aperta ai dispositivi di rete":target==PANEL_ENABLE?"Controlla le code prima di attivare":"Gestisci la stampa via web");
+            if (j.total) lv_label_set_text_fmt(line2,UI("Page %u of %u    /    %u%%", "Pagina %u di %u    /    %u%%"),(unsigned)j.page,(unsigned)j.total,(unsigned)j.percent);
+            else lv_label_set_text_fmt(line2,UI("Page %u    /    %u%%", "Pagina %u    /    %u%%"),(unsigned)j.page,(unsigned)j.percent);
+        } else lv_label_set_text(line2,busy?UI("Receiving document", "Ricezione dal dispositivo"):j.state==9?p->summary:
+                        j.state==8?UI("Check queue before retrying", "Verifica la coda prima di riprovare"):j.state==7?UI("Document canceled", "Documento annullato"):
+                        p->mode==PAPER_AUTO?UI("Open to network devices", "Coda aperta ai dispositivi di rete"):target==PANEL_ENABLE?UI("Check queues before enabling", "Controlla le code prima di attivare"):UI("Manage printing on the web", "Gestisci la stampa via web"));
         visible(bar,j.state==5);
         if (j.state==5) lv_bar_set_value(bar,j.percent,LV_ANIM_OFF);
         lv_label_set_text(net,p->network);
         lv_label_set_text(ip,p->url);
         lv_label_set_text(code,p->code);
-        lv_label_set_text(tip,setup?p->access_key:!p->touch?"Usa la pagina web":p->mode==PAPER_PAUSED?
-                          "Doppio tocco qui per il risveglio":"Tocca qui per lo stato USB");
+        lv_label_set_text(tip,setup?p->access_key:!p->touch?UI("Use the web dashboard", "Usa la pagina web"):p->mode==PAPER_PAUSED?
+                          UI("Double tap here to wake printer", "Doppio tocco qui per il risveglio"):UI("Tap here for USB status", "Tocca qui per lo stato USB"));
     }
-    lv_label_set_text(footer,!p->touch?"Display attivo   /   Gestione via web":diag?
-                      "Premi 1 s per tornare alla home":busy?"Conversione e invio del documento":
-                      setup?"Collegati alla rete indicata sopra":"Diagnostica   /   Premi qui per 1 s");
+    lv_label_set_text(footer,!p->touch?UI("Display on   /   Web controls", "Display attivo   /   Gestione via web"):diag?
+                      UI("Hold 1 s to return home", "Premi 1 s per tornare alla home"):busy?UI("Converting and sending document", "Conversione e invio del documento"):
+                      setup?UI("Join the network shown above", "Collegati alla rete indicata sopra"):UI("Diagnostics   /   Hold here for 1 s", "Diagnostica   /   Premi qui per 1 s"));
 }
