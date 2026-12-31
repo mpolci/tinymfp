@@ -11,7 +11,7 @@ enum { NAVY=0x102e40, TEAL=0x006f66, GRAY=0x364f60, WHITE=0xffffff, AMBER=0x9155
 static const unsigned ink[]={NAVY,0x009bca,0xd54780,0xe9b600};
 #define F(n) (&lv_font_montserrat_##n)
 static lv_obj_t *home,*tech,*session,*policy,*printer,*port,*stage,*title,*line2,
-    *bar,*net,*ip,*code,*tip,*footer,*detail[12],*accent,*button,*action,*hint,*progress;
+    *bar,*net,*ip,*code,*tip,*footer,*detail[12],*fingerprint[4],*accent,*button,*action,*hint,*progress;
 static lv_obj_t *toners,*note,*amount[4],*fill[4];
 
 static lv_obj_t *box(lv_obj_t *parent,int x,int y,int w,int h,unsigned color,int radius)
@@ -156,7 +156,9 @@ void panel_create(void)
     tech=box(screen,18,66,444,654,WHITE,16);
     label(tech,22,22,402,F(32),NAVY,UI("Diagnostics", "Diagnostica"));
     for (int i=0;i<12;i++)
-        detail[i]=label(tech,22,78+46*i,402,F(24),i==0 || i==5 || i==9?TEAL:GRAY,"");
+        detail[i]=label(tech,22,65+38*i,402,F(24),i==0 || i==5 || i==9?TEAL:GRAY,"");
+    label(tech,22,523,402,F(16),TEAL,"HTTPS   /   SHA-256");
+    for (int i=0;i<4;i++) fingerprint[i]=label(tech,22,548+24*i,402,F(20),NAVY,"");
     visible(tech,false);
     footer=label(screen,24,750,434,F(20),TEAL,"");
 }
@@ -166,11 +168,17 @@ void panel_render(const panel_view_t *p)
     const job_view_t j=p->job;
     bool busy=j.state==5 || j.state==3;
     bool setup=p->access_key[0]!=0;
-    bool diag=p->diagnostics && !busy && !setup;
+    bool diag=p->diagnostics && !busy;
     panel_action_t target=panel_button(p);
     visible(home,!diag);
     visible(tech,diag);
     if (diag) {
+        for (int i=0;i<4;i++) {
+            if (p->fingerprint && strlen(p->fingerprint)==64) {
+                const char *row=p->fingerprint+i*16;
+                lv_label_set_text_fmt(fingerprint[i],"%.4s   %.4s   %.4s   %.4s",row,row+4,row+8,row+12);
+            } else lv_label_set_text(fingerprint[i],"");
+        }
         lv_label_set_text_fmt(detail[0],"USB HS  /  Hub VIA %s",p->via?UI("present", "presente"):UI("absent", "assente"));
         for (int i=0;i<4;i++) lv_label_set_text(detail[i+1],p->devices[i]);
         if (!p->devices[3][0]) lv_label_set_text(detail[4],p->hardware);

@@ -4,7 +4,7 @@
 #include "usb_print.h"
 
 typedef struct {
-    const char *network,*url,*code,*access_key,*summary,*wake,*firmware,*hardware;
+    const char *network,*url,*code,*access_key,*summary,*wake,*firmware,*hardware,*fingerprint;
     const char *devices[4];
     job_view_t job;
     paper_mode_t mode;

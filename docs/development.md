@@ -73,3 +73,24 @@ bash tests/run.sh
 
 Publish source only. Keep credentials, generated binaries, snapshots of
 device storage and private print samples out of Git.
+
+## Certificate tests
+
+With ESP-IDF 6.1 active on macOS, use CMake, Clang and OpenSSL 3 to
+run the host tests. No board credentials are needed.
+
+```sh
+bash tests/certificate.sh
+python3 tests/certificate_client.py
+```
+
+The C tests build the SDK's Mbed TLS sources for the host and use a
+memory-backed flash model. They exercise first boot, legacy loading,
+key matching, SANs, storage failures, trial rollback and confirmation.
+The Python tests use local socket pairs and temporary certificates. The
+dashboard tests in `tests/run.sh` exercise both languages.
+
+Before deployment on another board, verify first boot with blank TLS
+storage, compare the touchscreen fingerprint, test a rotation without
+confirmation and then confirm a second rotation. Check the OTA client
+after updating its pin. Keep a recoverable flash backup for these tests.

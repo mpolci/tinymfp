@@ -194,12 +194,12 @@ void display_update(const usb_snapshot_t *s, unsigned seconds)
              chip.revision/100,chip.revision%100,(unsigned)(flash>>20));
     job_view_t j=job_view();
     paper_mode_t mode_now=output_mode();
-    if (j.state==3 || j.state==5 || net.key[0]) diagnostics=false;
+    if (j.state==3 || j.state==5) diagnostics=false;
     keep_on=mode_now==PAPER_SAMPLE || mode_now==PAPER_ONCE || net.key[0] ||
             !net.code[0] || j.state==5 || j.state==3 || diagnostics;
     panel_view_t v={
         .network=net.mode,.url=net.addr,.access_key=net.key,.code=net.code,
-        .summary=summary,.wake=wake_active()?wake_message():"",.firmware=version,.hardware=hardware,
+        .summary=summary,.wake=wake_active()?wake_message():"",.firmware=version,.hardware=hardware,.fingerprint=net.fingerprint,
         .job=j,.mode=mode_now,.port=printer_port_status(),.usb_ok=s->error==ESP_OK,
         .present=s->printer,.via=s->via,.automatic=preferences_read().automatic,.touch=touch_online(),
         .diagnostics=diagnostics,.seconds=seconds,.free_mb=heap_caps_get_free_size(MALLOC_CAP_SPIRAM)>>20,

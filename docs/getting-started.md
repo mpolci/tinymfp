@@ -6,8 +6,7 @@ The ESP32-C6 provides Wi-Fi and runs separate firmware.
 
 ## Prepare the environment
 
-Use ESP-IDF 6.1 with the ESP32-P4 toolchain, Bash, Python 3 and OpenSSL
-with support for `req -addext`. Activate the ESP-IDF environment in your
+Use ESP-IDF 6.1 with the ESP32-P4 toolchain, Bash and Python 3.10 or later. Activate the ESP-IDF environment in your
 shell before running the commands below. The first build needs access to
 the ESP component registry unless the dependencies are already cached.
 
@@ -19,16 +18,16 @@ idf.py --version
 
 ## Set up one board
 
-Run these commands once in a new checkout for a new board.
+Run this command once in a new checkout for a new board.
 
 ```sh
-bash identity.sh
 python3 tools/ota.py --init
 ```
 
-The first command creates a TLS certificate and private key and packs them
-into `backup/tls.bin` for the board's TLS partition. The second creates
-`backup/ota.key`. The build embeds a digest of the OTA key in the application.
+This creates `backup/ota.key`. The build embeds its digest in the application.
+Since 2.7.1, a fresh board creates its own [HTTPS identity](https.md)
+on first boot. Leave the legacy TLS partition blank on a new installation.
+The old `identity.sh` script is only for legacy provisioning.
 
 Keep a private backup of this directory for future builds. If you move an
 existing installation to another computer, restore its directory instead
@@ -77,5 +76,6 @@ line in `backup/tls-name.txt`. The OTA client still checks the certificate
 name and exact certificate. The optional file affects only the command-line
 client. It does not change browser trust or the board's advertised name.
 
+After changing the certificate, [pair the OTA tool](https.md#command-line-ota).
 Use `python3 tools/ota.py --status` to check the running version without
 updating the board. The command needs the OTA key for the running build.

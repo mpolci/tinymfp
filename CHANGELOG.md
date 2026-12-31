@@ -1,8 +1,16 @@
 # Changelog
 
-## 2.7.0 (unreleased)
+## 2.7.1 (unreleased)
 
-First planned public firmware release, continuing from prototype 2.6.31.
+- Generate an HTTPS identity on first boot and preserve existing board certificates.
+- Inspect, download, renew or import certificates from the bilingual dashboard.
+- Try a replacement for five minutes and confirm it after verifying the
+  fingerprint on the touchscreen. Unconfirmed trials revert on restart.
+- Pair the command-line OTA client with the downloaded public certificate.
+
+## 2.7.0 (development build)
+
+First TinyMFP build, continuing from prototype 2.6.31.
 
 - Print from macOS via AirPrint to a Samsung CLP-365 over USB.
 - Switch the dashboard and touchscreen between English and Italian.

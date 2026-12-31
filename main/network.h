@@ -2,7 +2,7 @@
 #include "display.h"
 
 typedef struct {
-    char mode[48], addr[48], key[48], code[32];
+    char mode[48], addr[48], key[48], code[32], fingerprint[65];
 } net_view_t;
 
 void network_load_settings(void);

@@ -9,8 +9,8 @@ first. These instructions describe the 2.7.0 interface.
 1. When the display shows the **TinyMFP** setup network, join it using the
    Wi-Fi password shown on the touchscreen.
 2. Open the address on the display, normally `https://192.168.4.1` during
-   setup. The board uses a locally generated certificate. Compare its
-   SHA-256 fingerprint with the one printed by `bash identity.sh`.
+   setup. Compare the browser certificate fingerprint with
+   **HTTPS / SHA-256** on the [touchscreen](https.md#verify-the-board).
 3. Sign in with the eight-digit **Web PIN** on the display. This is separate
    from the Wi-Fi password.
 4. Under **Set up Wi-Fi**, enter the name and password of your 2.4 GHz WPA2
@@ -69,6 +69,12 @@ The dashboard refreshes toner estimates when the queue is free. Pause
 printing for a manual reading. **Samsung page counters** reads the printer's
 own monochrome and color counters without printing a report. Allow two
 minutes after a transfer. The printer must be ready or in standby.
+
+## Manage HTTPS
+
+Open **HTTPS certificate** to download the public certificate, generate a
+new identity or upload a matching certificate and key. Follow the
+[verification and trial instructions](https.md) before restarting.
 
 ## Update an existing TinyMFP installation
 

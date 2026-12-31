@@ -48,6 +48,12 @@ output:empty{display:none}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair section{margin:0}
 #options{scroll-margin:88px}#startup{font-weight:600;color:var(--teal)}
 @media(max-width:640px){.pair{grid-template-columns:1fr}body{padding:18px 12px}section,details{padding:16px}.marks{gap:3px}.marks i{width:8px;height:19px}.actions{gap:0}}
+#cert code{display:block;overflow-wrap:anywhere;letter-spacing:.035em;font:15px/1.6 monospace}
+#cert h2{margin-top:16px}#cert small{display:block;margin-top:12px}
+#cert details{margin-top:14px;padding:12px}
+#certPreview,#certTrial{background:#edf7f6;margin-top:16px;border-radius:12px;padding:14px}
+#certWait,#timeLeft{color:#925314;font-weight:650}
+#panel.trial>:not(#cert):not(#logout){display:none}
 </style>
 <header><div><small data-it="TINYMFP &nbsp; / &nbsp; SERVER DI STAMPA">TINYMFP &nbsp; / &nbsp; PRINT SERVER</small><h1>Samsung CLP-365</h1></div><div class="marks" aria-hidden="true"><i></i><i></i><i></i><i></i></div></header>
 <section id="login"><h2 data-it="Accesso locale">Local access</h2><form id="auth"><label for="pin" data-it="Codice web sul display">Web PIN on the display</label>
@@ -55,6 +61,41 @@ output:empty{display:none}
 <button data-it="Accedi">Sign in</button></form></section>
 <output id="message" aria-live="polite"></output>
 <main hidden id="panel">
+<details id="cert">
+<summary data-it="Certificato HTTPS">HTTPS certificate</summary>
+<div id="certCurrent" hidden>
+<h2 id="certName"></h2>
+<p id="certStatus" role="status"></p>
+<p id="issuer"></p><p id="expiry"></p>
+<small>SHA-256</small><code id="certHash"></code>
+<button class="alt" id="download" data-it="Scarica certificato pubblico">Download public certificate</button>
+</div>
+<div id="certTrial" hidden>
+<p id="timeLeft" role="status"></p>
+<p data-it="Confronta l’impronta con la diagnostica sul display. Senza conferma verrà ripristinato il certificato precedente.">Compare the fingerprint with Diagnostics on the touchscreen. Without confirmation the previous certificate will be restored.</p>
+<div class="actions">
+<button id="keep" data-it="Conferma certificato">Keep certificate</button>
+<button id="revert" class="alt" data-it="Ripristina e riavvia">Restore and restart</button>
+</div></div>
+<div id="certManage">
+<p id="certWait" hidden data-it="Sospendi la stampa e attendi che la coda sia libera.">Pause printing and wait for an idle queue.</p>
+<p data-it="La scheda crea una nuova chiave privata e un certificato autofirmato. Verifica prima la data del dispositivo che stai usando.">The board creates a new private key and a self-signed certificate. Check the date on this browser’s device first.</p>
+<button id="generate" data-it="Genera sulla scheda">Generate on board</button>
+<details><summary data-it="Usa un certificato personale">Use your own certificate</summary>
+<form id="certUpload">
+<p data-it="Verifica l’impronta attuale sul display prima di inviare la chiave. Usa un singolo certificato PEM per tinymfp.local e la chiave EC P-256 non cifrata.">Verify the current fingerprint on the display before sending a key. Use a single PEM certificate for tinymfp.local and its unencrypted EC P-256 key.</p>
+<label for="certFile" data-it="Certificato PEM">PEM certificate</label>
+<input id="certFile" type="file" required>
+<label for="keyFile" data-it="Chiave privata PEM">PEM private key</label>
+<input id="keyFile" type="file" required>
+<button id="upload" data-it="Carica e verifica">Upload and check</button>
+</form></details>
+<div id="certPreview" hidden>
+<small data-it="NUOVO CERTIFICATO · SHA-256">NEW CERTIFICATE · SHA-256</small>
+<code id="nextHash"></code><p id="nextExpiry"></p>
+<p data-it="Annota l’impronta. Dopo il riavvio controlla il certificato nel browser, accedi con il nuovo PIN e conferma entro cinque minuti. Per gli aggiornamenti OTA salva anche il nuovo certificato pubblico.">Save the fingerprint. After restart check the browser certificate, sign in with the new PIN and confirm within five minutes. Save the new public certificate for command-line updates.</p>
+<button id="tryCert" data-it="Prova e riavvia">Try certificate and restart</button>
+</div></div></details>
 <section id="control">
 <small data-it="SESSIONE ATTUALE">CURRENT SESSION</small>
 <h2 id="mode"></h2><p id="paper"></p>
@@ -181,6 +222,15 @@ async function statusPage(first=false) {
     el('stats').textContent='v'+s.firmware+' · '+s.slot+' · '+s.free+ui(' MiB free · ',' MiB liberi · ')+s.uptime+' s';
     const reading=s.toner?.state==='reading';
     const active=s.state===3||s.state===5||!!s.waking||reading;
+    el('panel').className=s.tls_trial?'trial':'';
+    el('certTrial').hidden=!s.tls_trial;
+    el('certManage').hidden=!!s.tls_trial;
+    if(s.tls_trial){
+      if(first){el('keep').disabled=true;el('cert').open=true}
+      else await loadCertificate();
+    }
+    for(const id of ['generate','upload','tryCert'])el(id).disabled=active||s.mode!==0;
+    el('certWait').hidden=!active&&s.mode===0;
     el('language').disabled=active||s.mode!==0;
     el('usage').hidden=s.setup;
     const reason=!s.present?ui('Connect the Samsung.','Collega la Samsung.'):active?ui('Wait for the job to finish.','Attendi la fine del lavoro.'):
@@ -330,6 +380,78 @@ el('upgrade').onsubmit=e=>{
   e.preventDefault();const f=el('binary').files[0];
   if(f.size>3670016||f.size<4096)return say(ui('Invalid file size.','Dimensione del file non valida.'));
   if(confirm(ui('Install ','Installare ')+f.name+ui(' and restart the board?',' e riavviare la scheda?')))send('/ota',f);
+};
+function certificateStatus(c) {
+  const now=Date.now();
+  if(!c.matches)return ui('Hostname mismatch','Nome host non corrispondente');
+  if(now<Date.parse(c.start))return ui('Not yet valid','Non ancora valido');
+  if(now>=Date.parse(c.end))return ui('Expired','Scaduto');
+  return ui('Hostname and dates match','Nome host e date validi');
+}
+function expiration(c) {
+  return ui('Expires ','Scadenza ')+new Date(c.end).toLocaleString(italian?'it-IT':'en-GB');
+}
+async function loadCertificate(){
+  if(!token||!el('cert').open)return;
+  try{
+    const c=await (await request('/certificate')).json();
+    el('certName').textContent=c.host;
+    el('certStatus').textContent=certificateStatus(c);
+    el('issuer').textContent=ui('Issuer · ','Emittente · ')+c.issuer;
+    el('expiry').textContent=expiration(c);
+    el('certHash').textContent=c.sha256;
+    el('certCurrent').hidden=false;
+    el('keep').disabled=!c.sha256;
+    el('timeLeft').textContent=ui('Trial · ','Prova · ')+Math.max(0,c.remaining)+ui(' seconds left',' secondi rimanenti');
+  }catch(e){say(e.message)}
+}
+el('cert').ontoggle=loadCertificate;
+el('download').onclick=async()=>{
+  try{
+    const file=await (await request('/certificate.pem')).blob();
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(file);
+    a.download='tinymfp.pem';a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  }catch(e){say(e.message)}
+};
+async function prepareCertificate(payload){
+  if(busy||!token)return;
+  busy=true;
+  el('certPreview').hidden=true;
+  say(ui('Preparing certificate…','Preparazione certificato…'));
+  try{
+    const c=await (await request('/certificate',payload)).json();
+    el('nextHash').textContent=c.sha256;
+    el('nextExpiry').textContent=expiration(c);
+    el('certPreview').hidden=false;
+    el('certPreview').scrollIntoView({block:'nearest'});
+    say('');
+  }catch(e){say(e.message)}
+  finally{busy=false}
+}
+el('generate').onclick=()=>prepareCertificate('G'+Math.floor(Date.now()/1000));
+el('certUpload').onsubmit=e=>{
+  e.preventDefault();
+  const cert=el('certFile').files[0],key=el('keyFile').files[0];
+  if(!cert||!key||cert.size>=3072||key.size>=768)
+    return say(ui('Maximum sizes: 3071 bytes for the certificate and 767 for the key.',
+                  'Dimensioni massime: 3071 byte per il certificato e 767 per la chiave.'));
+  const body=new Blob(['U'+Math.floor(Date.now()/1000),cert,new Uint8Array([0]),key]);
+  el('certUpload').reset();
+  return prepareCertificate(body);
+};
+el('tryCert').onclick=()=>{
+  if(confirm(ui('Restart for a five-minute trial?','Riavviare per una prova di cinque minuti?')))
+    send('/certificate','T'+el('nextHash').textContent);
+};
+el('keep').onclick=async()=>{
+  if(!confirm(ui('Does the fingerprint match the display?','L’impronta corrisponde a quella sul display?')))return;
+  await action('/certificate','C'+el('certHash').textContent);
+};
+el('revert').onclick=()=>{
+  if(confirm(ui('Restart with the previous certificate?','Riavviare con il certificato precedente?')))
+    send('/certificate','R');
 };
 </script>
 </html>

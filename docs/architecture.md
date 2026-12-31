@@ -46,7 +46,8 @@ continue observing a job after IPP completion.
 
 The HTTPS dashboard uses a display PIN. Its handlers check queue state
 before changing settings, updating firmware or restarting. The OTA tool
-uses a pinned certificate and a separate local key. Normal builds omit
+uses a pinned certificate and a separate local key. See [certificate storage and rotation](https.md).
+Normal builds omit
 autonomous sample authorization unless a separate sample key exists.
 The print service itself has no PIN or transport encryption.
 

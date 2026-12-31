@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Pinned HTTPS updates. Use --pair to authorize an update with the display PIN."""
 import argparse, getpass, hashlib, http.client, json, os, re, secrets, socket, ssl
-import subprocess, sys, time
+import subprocess, sys, time, tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 KEY = ROOT / 'backup/ota.key'
 CERT = ROOT / 'backup/tls-cert.pem'
+PINNED = ROOT / 'backup/https.pem'
 IMAGE = ROOT / 'build/tinymfp.bin'
 
 def token():
@@ -35,26 +37,57 @@ def pin():
         raise SystemExit('Pairing canceled.')
     return data
 
-def request(host, method, path, headers, body=None):
-    # A renamed board can retain its original certificate across OTA.
-    # The DNS name and the exact certificate must both match.
-    name_file = CERT.with_name('tls-name.txt')
-    tls_name = name_file.read_text().strip() if name_file.exists() else 'tinymfp.local'
-    if not tls_name:
-        raise SystemExit('Missing certificate DNS name.')
-    pem = CERT.read_text()
+@contextmanager
+def verified_connection(host, pem, tls_name):
+    # Trust only the specific leaf, including a leaf issued by a local CA.
+    # Check its exact DER bytes before sending a PIN or OTA credential.
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.verify_flags |= ssl.VERIFY_X509_PARTIAL_CHAIN
     ctx.load_verify_locations(cadata=pem)
     with socket.create_connection((host,443), timeout=6) as conn, \
          ctx.wrap_socket(conn, server_hostname=tls_name) as tls:
         if tls.getpeercert(binary_form=True) != ssl.PEM_cert_to_DER_cert(pem):
             raise SystemExit('P4 certificate mismatch. No data sent.')
+        yield tls
+
+def trust_certificate(host, source):
+    pem = source.read_text(encoding='ascii').strip()
+    if not re.fullmatch(r'-----BEGIN CERTIFICATE-----[a-zA-Z0-9+/=\r\n]+-----END CERTIFICATE-----', pem):
+        raise SystemExit('Select a single public PEM certificate.')
+    der = ssl.PEM_cert_to_DER_cert(pem)
+    digest = hashlib.sha256(der).hexdigest().upper()
+    print('Compare with HTTPS / SHA-256 in touchscreen Diagnostics:')
+    print(digest[:32], digest[32:], sep='\n')
+    if input('Does the entire fingerprint match? Type yes to continue: ').strip() != 'yes':
+        raise SystemExit('Certificate unchanged.')
+    with verified_connection(host, pem, 'tinymfp.local'):
+        pass
+    PINNED.parent.mkdir(exist_ok=True, mode=0o700)
+    with tempfile.NamedTemporaryFile('w', dir=PINNED.parent, delete=False) as f:
+        f.write(ssl.DER_cert_to_PEM_cert(der))
+    os.replace(f.name, PINNED)
+    print('Board certificate verified and saved.')
+
+def request(host, method, path, headers, body=None):
+    tls_name = 'tinymfp.local'
+    if PINNED.exists():
+        pem = PINNED.read_text()
+    else:
+        if not CERT.exists():
+            raise SystemExit('Download the dashboard certificate and run --trust-cert FILE first.')
+        name_file = CERT.with_name('tls-name.txt')
+        if name_file.exists():
+            tls_name = name_file.read_text().strip()
+        if not tls_name:
+            raise SystemExit('Missing certificate DNS name.')
+        pem = CERT.read_text()
+    with verified_connection(host, pem, tls_name) as tls:
         tls.settimeout(120 if body else 10)
         h = http.client.HTTPConnection('tinymfp.local')
         h.sock = tls
         h.request(method,path,body,headers={**headers,'Connection':'close','Content-Type':'application/octet-stream'})
         r = h.getresponse()
-        limit = 262145 if path=='/samsung-xml' else 32768 if path in ('/', '/usb-trace') else 4096
+        limit = 262145 if path=='/samsung-xml' else 65536 if path in ('/', '/usb-trace') else 4096
         data = r.read(limit)
         if r.status != 200:
             raise SystemExit(f'{path} HTTP {r.status}: {data.decode(errors="replace")}')
@@ -66,9 +99,11 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--init',action='store_true')
     group.add_argument('--header')
+    group.add_argument('--trust-cert',type=Path,metavar='FILE',help='Verify and pin a downloaded public certificate')
     group.add_argument('--pair',action='store_true')
     group.add_argument('--status',action='store_true')
     args=parser.parse_args()
+    if args.trust_cert: return trust_certificate(args.host,args.trust_cert)
     if args.init: return provision()
     if args.header: return header(args.header)
     auth={'X-TinyMFP-OTA':token()}

@@ -15,6 +15,7 @@ python3 tools/samsung_status.py --header "$out/status.inc"
 cmp main/samsung_rows.inc "$out/status.inc"
 node tests/dashboard.js
 node tests/language.js
+node tests/certificate_ui.js
 run_test preferences
 run_test gestures
 run_test engine main/engine.c

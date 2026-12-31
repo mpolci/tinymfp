@@ -41,5 +41,5 @@ The total converted job limit is 64 MiB even with a card.
 
 Use a locally built TinyMFP 2.x image for this board. A prototype updater
 checks a different internal project name. Renaming the file cannot change
-it. For command-line updates, also check that the original board certificate
-and OTA key are present. Check the running version before retrying.
+it. For command-line updates, check that the [current certificate](https.md#command-line-ota)
+is pinned and that the OTA key matches the running firmware. Check the running version before retrying.
