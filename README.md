@@ -15,7 +15,8 @@ The prototype already prints from a Mac via AirPrint. Network scanning is planne
 | Samsung CLP-365 | Color laser printing | Tested from macOS via AirPrint |
 | Canon CanoScan LiDE 70 | Flatbed scanning | Planned |
 
-Development focuses on these two models. Compatibility with other devices is unknown.
+Printing supports single-sided A4 in color or grayscale at 300 or 600 dpi,
+one job at a time. Other printer and scanner models are untested.
 
 ## How printing works
 
@@ -27,6 +28,9 @@ The touchscreen and web interface show printer status and estimated
 toner levels. The firmware also reports conditions such as an open cover or
 an empty paper tray to AirPrint clients.
 
+The dashboard and touchscreen default to English. You can switch both
+to Italian from the dashboard.
+
 ## Current hardware
 
 The prototype runs on a Guition JC4880P443C_I_W board with an ESP32-P4
@@ -37,7 +41,17 @@ and an ESP32-C6 for Wi-Fi. This is the only board tested so far.
 [Version 2.7.0](CHANGELOG.md) is the first planned public release.
 TinyMFP releases contain source code only. Build the firmware locally with
 ESP-IDF for both the initial USB installation and subsequent OTA updates.
-See [Build TinyMFP from source](docs/getting-started.md) for setup and installation limits.
+The 2.7.0 build passes host tests. Physical printing was verified on the
+earlier prototype. The new build still needs an on-board test.
+
+## Documentation
+
+- [Hardware and connections](docs/hardware.md)
+- [Build from source and check installation limits](docs/getting-started.md)
+- [Connect to Wi-Fi, print and update TinyMFP](docs/user-guide.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [Firmware architecture and protocol notes](docs/architecture.md)
+- [Development and testing](docs/development.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
 
