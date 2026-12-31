@@ -33,9 +33,18 @@ the board's simulation endpoint, run the following command.
 python3 tests/check.py tinymfp.local
 ```
 
-This changes the displayed job and uses conversion resources. The simulation
-route does not send documents to the printer. Inspect physical output
+The simulation changes the displayed job and uses conversion resources.
+It does not send documents to the printer. Inspect physical output
 separately before claiming support for a new printer, board or firmware.
+
+## Check supply reporting
+
+To check the physical printer's supply attributes without printing,
+wait for a fresh toner reading with both covers closed. Then run
+
+```sh
+ipptool -t -T 20 ipp://tinymfp.local:631/ipp/print tests/check_ipp_supplies.test
+```
 
 ## Update status labels
 

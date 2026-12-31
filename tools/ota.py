@@ -36,11 +36,17 @@ def pin():
     return data
 
 def request(host, method, path, headers, body=None):
+    # A renamed board can retain its original certificate across OTA.
+    # The DNS name and the exact certificate must both match.
+    name_file = CERT.with_name('tls-name.txt')
+    tls_name = name_file.read_text().strip() if name_file.exists() else 'tinymfp.local'
+    if not tls_name:
+        raise SystemExit('Missing certificate DNS name.')
     pem = CERT.read_text()
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     ctx.load_verify_locations(cadata=pem)
     with socket.create_connection((host,443), timeout=6) as conn, \
-         ctx.wrap_socket(conn, server_hostname='tinymfp.local') as tls:
+         ctx.wrap_socket(conn, server_hostname=tls_name) as tls:
         if tls.getpeercert(binary_form=True) != ssl.PEM_cert_to_DER_cert(pem):
             raise SystemExit('P4 certificate mismatch. No data sent.')
         tls.settimeout(120 if body else 10)

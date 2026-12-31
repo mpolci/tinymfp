@@ -10,5 +10,7 @@ First planned public firmware release, continuing from prototype 2.6.31.
 - Use `tinymfp.local` for network discovery and a locally built `tinymfp.bin` for firmware updates.
 
 The prototype's OTA updater checks the embedded project name and rejects
-TinyMFP images. Plan for a USB installation and fresh Wi-Fi configuration
-when moving from the prototype. Scanner support is still planned.
+direct TinyMFP updates. The development board migrated through a one-off
+intermediate build that copied Wi-Fi settings and startup preferences.
+That build is specific to the prototype and is not part of this release.
+Scanner support is still planned.

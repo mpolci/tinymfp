@@ -41,8 +41,10 @@ and an ESP32-C6 for Wi-Fi. This is the only board tested so far.
 [Version 2.7.0](CHANGELOG.md) is the first planned public release.
 TinyMFP releases contain source code only. Build the firmware locally with
 ESP-IDF for both the initial USB installation and subsequent OTA updates.
-The 2.7.0 build passes host tests. Physical printing was verified on the
-earlier prototype. The new build still needs an on-board test.
+The 2.7.0 build passes host tests. On the Guition board we verified Wi-Fi,
+the HTTPS dashboard, AirPrint discovery, toner reporting and simulated
+color and grayscale jobs. Physical printing was verified on the earlier
+prototype.
 
 ## Documentation
 

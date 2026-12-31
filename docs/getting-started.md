@@ -67,3 +67,15 @@ there. First installation on a second board has not been verified.
 OTA updates replace only the P4 application. They leave the partition
 table, TLS identity and C6 firmware unchanged. The earlier prototype
 firmware rejects TinyMFP images because the embedded project name changed.
+
+## Existing boards with a different certificate name
+
+An OTA update preserves the certificate in the TLS partition. If the
+board was renamed, keep its original public certificate in
+`backup/tls-cert.pem` and put the original certificate DNS name on one
+line in `backup/tls-name.txt`. The OTA client still checks the certificate
+name and exact certificate. The optional file affects only the command-line
+client. It does not change browser trust or the board's advertised name.
+
+Use `python3 tools/ota.py --status` to check the running version without
+updating the board. The command needs the OTA key for the running build.

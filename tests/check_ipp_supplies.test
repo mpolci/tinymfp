@@ -1,0 +1,23 @@
+# Read-only. Run on /ipp/print with a fresh sample and both doors closed.
+{
+    NAME "CLP-365 - four KCMY toner estimates"
+    OPERATION Get-Printer-Attributes
+    VERSION 2.0
+    GROUP operation
+    ATTR charset attributes-charset utf-8
+    ATTR language attributes-natural-language en
+    ATTR uri printer-uri $uri
+    ATTR keyword requested-attributes printer-state,printer-state-message,printer-state-reasons,printer-is-accepting-jobs,marker-names,marker-colors,marker-types,marker-levels,printer-supply,printer-supply-description,printer-supply-info-uri
+    STATUS successful-ok
+    EXPECT printer-state OF-TYPE enum COUNT 1
+    EXPECT printer-state-message OF-TYPE text COUNT 1
+    EXPECT printer-state-reasons OF-TYPE keyword
+    EXPECT printer-is-accepting-jobs OF-TYPE boolean COUNT 1
+    EXPECT marker-names OF-TYPE name COUNT 4
+    EXPECT marker-colors OF-TYPE name COUNT 4
+    EXPECT marker-types OF-TYPE keyword COUNT 4
+    EXPECT marker-levels OF-TYPE integer COUNT 4
+    EXPECT printer-supply OF-TYPE octetString COUNT 4
+    EXPECT printer-supply-description OF-TYPE text COUNT 4
+    EXPECT printer-supply-info-uri OF-TYPE uri COUNT 1
+}
