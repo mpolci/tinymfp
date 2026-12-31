@@ -1,0 +1,10 @@
+# Keep the factory bootloader, demo settings and SPIFFS at their original offsets.
+# Name, Type, SubType, Offset, Size, Flags
+demo_nvs,data,nvs,0xb000,0x6000,
+phy_init,data,phy,0x11000,0x1000,
+ota_0,app,ota_0,0x20000,0x380000,
+ota_1,app,ota_1,0x3a0000,0x380000,
+storage,data,spiffs,0x720000,0x600000,
+otadata,data,ota,0xd20000,0x2000,
+nvs,data,nvs,0xd22000,0x8000,
+tls,data,0x40,0xd2a000,0x2000,

@@ -2,9 +2,11 @@
 
 **Two USB devices. One network multifunction printer.**
 
-TinyMFP is an ESP32-P4 project that aims to bring a USB printer and a separate
-flatbed scanner together on the local network. The idea is to keep using both
-devices without leaving a computer running to share them.
+TinyMFP aims to turn a Samsung CLP-365 USB printer and a Canon CanoScan
+LiDE 70 flatbed scanner into a single multifunction device on your local
+network, without keeping a computer running to share them.
+
+The prototype already prints from a Mac via AirPrint. Network scanning is planned.
 
 ## Device support
 
@@ -17,16 +19,28 @@ Development focuses on these two models. Compatibility with other devices is unk
 
 ## How printing works
 
-A Mac sends an AirPrint job to the Guition ESP32-P4 board. The firmware converts
+A Mac sends an AirPrint job to TinyMFP. The firmware converts
 the Apple Raster data into QPDL, the format the Samsung printer understands,
 and sends it over USB. No Samsung driver is needed on the Mac.
 
-The board's touchscreen and web interface show printer status and estimated
+The touchscreen and web interface show printer status and estimated
 toner levels. The firmware also reports conditions such as an open cover or
 an empty paper tray to AirPrint clients.
 
-## Availability
+## Current hardware
 
-This repository currently contains only the project overview. The printing
-features described above work on the development prototype. Firmware and
-setup instructions have yet to be published.
+The prototype runs on a Guition JC4880P443C_I_W board with an ESP32-P4
+and an ESP32-C6 for Wi-Fi. This is the only board tested so far.
+
+## Building from source
+
+[Version 2.7.0](CHANGELOG.md) is the first planned public release.
+TinyMFP releases contain source code only. Build the firmware locally with
+ESP-IDF for both the initial USB installation and subsequent OTA updates.
+See [Build TinyMFP from source](docs/getting-started.md) for setup and installation limits.
+
+## License
+
+TinyMFP is licensed under the [GNU General Public License, version 3](LICENSE)
+(GPL-3.0-only). See [licensing notes](LICENSING.md) for third-party notices
+and license compatibility.

@@ -1,0 +1,10 @@
+#pragma once
+#include "display.h"
+
+typedef struct {
+    char mode[48], addr[48], key[48], code[32];
+} net_view_t;
+
+void network_start(void);
+bool network_online(void);
+void network_tick(const usb_snapshot_t *usb, net_view_t *view);
