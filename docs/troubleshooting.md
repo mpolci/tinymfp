@@ -39,7 +39,9 @@ The total converted job limit is 64 MiB even with a card.
 
 ## The dashboard rejects an update
 
-Use a locally built TinyMFP 2.x image for this board. A prototype updater
-checks a different internal project name. Renaming the file cannot change
-it. For command-line updates, check that the [current certificate](https.md#command-line-ota)
-is pinned and that the OTA key matches the running firmware. Check the running version before retrying.
+Use a locally built TinyMFP 2.x image for this board. The updater checks
+the project name embedded in the image. Renaming a file cannot change it.
+
+For command-line updates, check that the [current certificate](https.md#command-line-ota)
+is pinned and that the OTA key matches the running firmware. Check the
+running version before retrying.

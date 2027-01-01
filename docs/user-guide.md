@@ -2,7 +2,7 @@
 
 This guide assumes TinyMFP is already installed. For a new board, read
 [Hardware](hardware.md) and [Build TinyMFP from source](getting-started.md)
-first. These instructions describe the 2.7.0 interface.
+first.
 
 ## Connect to Wi-Fi
 
@@ -80,5 +80,4 @@ new identity or upload a matching certificate and key. Confirm once. The board r
 Rebuild from source with the original board credentials. Pause printing,
 open **Update firmware**, select your local `build/tinymfp.bin` and confirm.
 Keep power connected. After restart check the version and OTA slot, reload
-the page and sign in. This only updates the P4 application. The earlier
-prototype requires a [separate migration](getting-started.md#before-installing).
+the page and sign in. This only updates the P4 application.

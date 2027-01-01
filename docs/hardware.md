@@ -1,8 +1,4 @@
-# Hardware used on the bench
-
-TinyMFP currently connects a Samsung CLP-365 to the local network.
-The Canon CanoScan LiDE 70 is a future target. No scanner driver ships
-with this version.
+# Hardware and connections
 
 ```text
 Mac  ── AirPrint over Wi-Fi ──►  TinyMFP  ── USB host ──►  powered hub  ──►  CLP-365
@@ -23,10 +19,10 @@ Mac  ── AirPrint over Wi-Fi ──►  TinyMFP  ── USB host ──►  p
 
 The two USB-C ports have different roles. The full-speed port is for
 programming and console access. The high-speed port runs the USB host.
-On this board revision the ports share the 5 V supply. The prototype
-used one power source at a time, with the computer disconnected before
-attaching the powered hub. The hub supplied the board while carrying USB
-data. Check the power arrangement for your specific board and hub.
+On this board revision the ports share the 5 V supply. In the tested
+configuration the powered hub supplies the board and carries USB data.
+Use one power source at a time. Disconnect the computer before attaching
+the powered hub. Check the power arrangement for your board and hub.
 
 The printer connects to a downstream USB-A port on the hub and uses its
 own mains supply. The firmware checks the printer ID and interface before

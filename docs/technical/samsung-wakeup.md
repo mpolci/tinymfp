@@ -1,7 +1,7 @@
 # Waking the CLP-365
 
 The class port status and Samsung's detailed state are separate signals.
-On the prototype, `0x98` occurred with the blue standby light, during
+The CLP-365 reported `0x98` with the blue standby light, during
 printing and with an open cover. `0x90` also lacks the normal no-error bit.
 Neither value establishes sleep on its own.
 
@@ -19,11 +19,11 @@ Neither value establishes sleep on its own.
 
 ## Evidence and limits
 
-The prototype printed successfully after nine wake-ups from `0x98`.
-The automatic path from `0x90` was simulated. The observed Samsung
+Automatic wake-up from `0x98` was verified on the CLP-365. Evidence for
+automatic wake-up from `0x90` is limited to simulation. The observed Samsung
 standby prefix was `01 01 03 FF`. The separate deep-sleep signature
 `AA AA AA` was not observed in those standby tests. TinyMFP does not
 use the deep-sleep command for this case.
 
-See [wake.c](../../main/wake.c), the [26 modeled scenarios](../../tests/wake.c)
+See [wake.c](../../main/wake.c), the [modeled scenarios](../../tests/wake.c)
 and [job correlation](samsung-status.md#distinguishing-delivery-from-completion).

@@ -25,7 +25,7 @@ python3 tools/ota.py --init
 ```
 
 This creates `backup/ota.key`. The build embeds its digest in the application.
-Since 2.7.1, a fresh board creates its own [HTTPS identity](https.md)
+A fresh board creates its own [HTTPS identity](https.md)
 on first boot. Leave the legacy TLS partition blank on a new installation.
 The old `identity.sh` script is only for legacy provisioning.
 
@@ -52,20 +52,18 @@ Use the checked-in defaults and dependency lock file.
 ## Before installing
 
 **Do not run the generic flash command printed by ESP-IDF.** The application
-image alone is insufficient for a first installation. The prototype kept
-the factory bootloader and demo storage, and used a separate TLS partition.
-Its cache settings match that bootloader. Other factory images may differ.
+image alone is insufficient for a first installation. The
+[partition table](../partitions.csv) preserves the factory bootloader
+and demo storage on the tested Guition board. The cache settings in
+`sdkconfig.defaults` assume that bootloader.
 
-The [partition table](../partitions.csv) describes the prototype layout.
-Before writing flash, back up the entire device and verify its existing
-layout. On the prototype, the 48 KiB starting at `0xd20000` were unused
-before installation. TinyMFP uses this range for OTA metadata, settings
-and TLS credentials. A previously configured board may already have data
-there. First installation on a second board has not been verified.
+Back up the entire device and compare its flash layout before writing.
+In particular, TinyMFP reserves 48 KiB starting at `0xd20000` for OTA
+metadata, settings and TLS credentials. Check what already occupies this
+range. First installation on a second board has not been verified.
 
 OTA updates replace only the P4 application. They leave the partition
-table, TLS identity and C6 firmware unchanged. The earlier prototype
-firmware rejects TinyMFP images because the embedded project name changed.
+table, TLS identity and C6 firmware unchanged.
 
 ## Existing boards with a different certificate name
 

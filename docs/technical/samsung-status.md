@@ -43,11 +43,8 @@ job ID and a one-byte state. The tracker requires the previous head to
 shift by exactly one row for a direct job or two when a wake record
 intervenes. An unrelated old completion cannot confirm the new job.
 
-In one bench run the target reported state 8 at 2.15 seconds, state 1
-at 7.15 seconds and state 2 at 12.40 seconds after USB transfer. The
-printer still indicated Printing at the first state 2. Ready followed
-at 14.78 seconds and a second state 2 at 14.90 seconds.
-
-TinyMFP therefore requires observed printing, a first completion, a fresh
-Ready observation and another completion for the same ID. Code 3 means
-canceled. A gap, stale result or timeout can leave the outcome unconfirmed.
+The printer can report job state 2 (complete) while its machine state
+still says Printing. TinyMFP therefore checks for printing (1), a first
+completion (2), a fresh Ready observation and a second completion (2)
+for the same job ID. Code 3 means canceled. A gap, stale result or timeout
+can leave the outcome unconfirmed.

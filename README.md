@@ -6,8 +6,6 @@ TinyMFP aims to turn a Samsung CLP-365 USB printer and a Canon CanoScan
 LiDE 70 flatbed scanner into a single multifunction device on your local
 network, without keeping a computer running to share them.
 
-The prototype already prints from a Mac via AirPrint. Network scanning is planned.
-
 ## Device support
 
 | Device | Function | Status |
@@ -31,20 +29,14 @@ an empty paper tray to AirPrint clients.
 The dashboard and touchscreen default to English. You can switch both
 to Italian from the dashboard.
 
-## Current hardware
+## Hardware and installation
 
-The prototype runs on a Guition JC4880P443C_I_W board with an ESP32-P4
-and an ESP32-C6 for Wi-Fi. This is the only board tested so far.
+The tested board is the Guition JC4880P443C_I_W with an ESP32-P4 and
+an ESP32-C6 for Wi-Fi. Other boards are untested.
 
-## Building from source
-
-The [development build](CHANGELOG.md) is currently at 2.7.2.
-TinyMFP releases contain source code only. Build the firmware locally with
-ESP-IDF for both the initial USB installation and subsequent OTA updates.
-The 2.7.0 build passes host tests. On the Guition board we verified Wi-Fi,
-the HTTPS dashboard, AirPrint discovery, toner reporting and simulated
-color and grayscale jobs. Physical printing was verified on the earlier
-prototype.
+TinyMFP is distributed as source code. Build the firmware locally with
+ESP-IDF. Before flashing a new board, check the
+[bootloader and partition requirements](docs/getting-started.md#before-installing).
 
 ## Documentation
 
@@ -53,7 +45,7 @@ prototype.
 - [Connect to Wi-Fi, print and update TinyMFP](docs/user-guide.md)
 - [HTTPS certificates and renewal](docs/https.md)
 - [Troubleshooting](docs/troubleshooting.md)
-- [Firmware architecture and protocol notes](docs/architecture.md)
+- [Firmware architecture](docs/architecture.md) · [Printer protocol and reverse engineering](docs/architecture.md#protocol-notes)
 - [Development and testing](docs/development.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
