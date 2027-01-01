@@ -38,7 +38,7 @@ and an ESP32-C6 for Wi-Fi. This is the only board tested so far.
 
 ## Building from source
 
-The [development build](CHANGELOG.md) is currently at 2.7.1.
+The [development build](CHANGELOG.md) is currently at 2.7.2.
 TinyMFP releases contain source code only. Build the firmware locally with
 ESP-IDF for both the initial USB installation and subsequent OTA updates.
 The 2.7.0 build passes host tests. On the Guition board we verified Wi-Fi,

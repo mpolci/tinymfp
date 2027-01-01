@@ -27,6 +27,7 @@
 #include "nvs_flash.h"
 #include "network.h"
 #include "tls_store.h"
+#include "https_check.h"
 #include "recovery.h"
 #include "preferences.h"
 #include "card_probe.h"
@@ -211,7 +212,6 @@ static esp_err_t info(httpd_req_t *req)
     int port=printer_port_status();
     snprintf(body, sizeof(body),
         "{\"paper\":\"%s\",\"present\":%s,\"armed\":%s,\"job\":\"%s\",\"setup\":%s,\"firmware\":\"%s\",\"slot\":\"%s\",\"uptime\":%u,"
-        "\"tls_trial\":%s,"
         "\"sample_pair\":%s,\"simulate\":%s,"
         "\"toner\":%s,\"engine\":%s,\"mode\":%u,\"id\":%u,\"state\":%u,\"phase\":\"%s\",\"cancelable\":%s,"
         "\"page\":%u,\"pages\":%u,\"percent\":%u,"
@@ -220,7 +220,7 @@ static esp_err_t info(httpd_req_t *req)
         "\"sd_jobs\":%u,\"sd_bytes\":%u,\"sd_cleanup_errors\":%u,"
         "\"waking\":%s,\"wake\":\"%s\",\"port\":%d,\"device\":\"%s\",\"light\":%u,\"touch\":%s,\"free\":%u,\"host\":\"%s\",\"count\":%u,\"devices\":[\"%s\",\"%s\",\"%s\",\"%s\"]}",
         paper,present?"true":"false",armed?"true":"false",job, setup ? "true" : "false", esp_app_get_description()->version, esp_ota_get_running_partition()->label,
-        (unsigned)(esp_timer_get_time()/1000000),tls_trial()?"true":"false",sample_pair?"true":"false",j.simulate?"true":"false",
+        (unsigned)(esp_timer_get_time()/1000000),sample_pair?"true":"false",j.simulate?"true":"false",
         toner,engine,(unsigned)output_mode(),(unsigned)j.id,(unsigned)j.state,j.message,
         j.cancelable?"true":"false",(unsigned)j.page,(unsigned)j.total,(unsigned)j.percent,
         pref.version,pref.automatic,pref.normal,pref.dim,pref.off_minutes,
@@ -545,34 +545,13 @@ static esp_err_t upgrade(httpd_req_t *req)
     return result;
 }
 
-// A trial never replaces the confirmed selector on boot. If the browser
-// cannot connect with the candidate, a reboot selects the previous pair.
-static esp_timer_handle_t trial_timer;
-static int64_t trial_until;
-
-static void trial_timeout(void *arg)
-{
-    esp_restart();
-}
-
-static esp_err_t trial_start(void)
-{
-    if (!job_maintenance(true)) return ESP_ERR_INVALID_STATE;
-    const esp_timer_create_args_t args={.callback=trial_timeout,.name="tls-trial"};
-    esp_err_t err=esp_timer_create(&args,&trial_timer);
-    if (err!=ESP_OK) return err;
-    trial_until=esp_timer_get_time()+300000000;
-    return esp_timer_start_once(trial_timer,300000000);
-}
-
 static esp_err_t certificate_json(httpd_req_t *req,const certificate_info_t *c)
 {
     char json[512];
-    int seconds=tls_trial()?(int)((trial_until-esp_timer_get_time())/1000000):0;
     snprintf(json,sizeof(json),
         "{\"host\":\"" TLS_HOST "\",\"matches\":%s,\"issuer\":\"%s\","
-        "\"start\":\"%s\",\"end\":\"%s\",\"sha256\":\"%s\",\"remaining\":%d}",
-        c->matches?"true":"false",c->issuer,c->start,c->end,c->fingerprint,seconds);
+        "\"start\":\"%s\",\"end\":\"%s\",\"sha256\":\"%s\"}",
+        c->matches?"true":"false",c->issuer,c->start,c->end,c->fingerprint);
     httpd_resp_set_type(req,"application/json");
     httpd_resp_set_hdr(req,"Cache-Control","no-store");
     return httpd_resp_sendstr(req,json);
@@ -602,33 +581,23 @@ static esp_err_t certificate_change(httpd_req_t *req)
     char *body=calloc(1,n+1);
     if (!body) return reject(req,UI("Out of memory", "Memoria insufficiente"));
     bool received=receive(req,body,n);
-    bool testing=tls_trial();
-    bool locked=received && !testing && job_maintenance(true);
-    bool start=false,confirm=false,revert=false,prepared=false;
-    certificate_info_t preview;
-    if (received && testing) {
-        confirm=n==65 && body[0]=='C' && !strcmp(body+1,tls_info()->fingerprint);
-        revert=n==1 && body[0]=='R';
-    } else if (locked) {
-        if (n==65 && body[0]=='T') start=tls_try_staged(body+1);
-        else prepared=tls_prepare(body,n,&preview);
-    }
+    bool locked=received && job_maintenance(true);
+    certificate_info_t candidate;
+    bool ready=locked && tls_prepare(body,n,&candidate) && tls_try_staged(candidate.fingerprint);
     explicit_bzero(body,n+1);
     free(body);
-    if (start || revert)
-        return restart(req,UI("Restarting. Reload and verify the certificate before signing in.",
-                              "Riavvio. Ricarica e verifica il certificato prima di accedere."));
-    if (locked) job_maintenance(false);
-    if (prepared) return certificate_json(req,&preview);
-    if (confirm && esp_timer_stop(trial_timer)==ESP_OK) {
-        if (!tls_confirm()) return restart(req,UI("Save failed. Restoring previous certificate.",
-                                                "Salvataggio fallito. Ripristino del certificato."));
-        job_maintenance(false);
-        return httpd_resp_sendstr(req,UI("Certificate confirmed.", "Certificato confermato."));
-    }
-    if (!testing && !locked) return reject(req,UI("Pause printing and wait.", "Sospendi la stampa e attendi."));
+    if (ready)
+        return restart(req,UI("Restarting. Reopen the dashboard after the automatic HTTPS check.",
+                              "Riavvio. Riapri la pagina dopo il controllo automatico HTTPS."));
+    if (!locked) return reject(req,UI("Pause printing and wait.", "Sospendi la stampa e attendi."));
+    job_maintenance(false);
     return reject(req,UI("Certificate not applied. Check the name, dates, key pair and available storage.",
                          "Certificato non applicato. Verifica nome, date, chiave e spazio disponibile."));
+}
+
+static esp_err_t health(httpd_req_t *req)
+{
+    return httpd_resp_send(req,"",0);
 }
 
 static esp_err_t start_web(void)
@@ -640,15 +609,16 @@ static esp_err_t start_web(void)
     cfg.prvtkey_pem=(const uint8_t *)id->key;
     cfg.prvtkey_len=strlen(id->key)+1;
     cfg.httpd.stack_size=20480;
-    cfg.httpd.max_uri_handlers=19;
+    cfg.httpd.max_uri_handlers=20;
     cfg.httpd.lru_purge_enable = true;
     httpd_handle_t http;
     esp_err_t err = httpd_ssl_start(&http, &cfg);
     if (err != ESP_OK) return err;
     const httpd_uri_t routes[] = {
+        {.uri="/health", .method=HTTP_GET, .handler=health},
         {.uri="/", .method=HTTP_GET, .handler=page},
         {.uri="/certificate", .method=HTTP_GET, .handler=certificate_details},
-        {.uri="/certificate", .method=HTTP_POST, .handler=certificate_change},
+        {.uri="/certificate/install", .method=HTTP_POST, .handler=certificate_change},
         {.uri="/certificate.pem", .method=HTTP_GET, .handler=certificate_download},
         {.uri="/status", .method=HTTP_GET, .handler=info},
         {.uri="/cancel", .method=HTTP_POST, .handler=cancel_job},
@@ -669,6 +639,16 @@ static esp_err_t start_web(void)
     for (unsigned i = 0; i < sizeof(routes)/sizeof(routes[0]); ++i) {
         err = httpd_register_uri_handler(http, &routes[i]);
         if (err != ESP_OK) return err;
+    }
+    if (tls_trial()) {
+        // The one-shot selector has already been consumed. Reboot on any
+        // failure before enabling printing or committing the new identity.
+        if (!https_check(id->pem,cfg.port_secure) || !tls_confirm()) {
+            ESP_LOGE(TAG,"HTTPS self-check failed, restoring previous certificate");
+            return ESP_FAIL;
+        }
+        job_maintenance(false);
+        ESP_LOGI(TAG,"HTTPS self-check passed");
     }
     return ESP_OK;
 }
@@ -699,7 +679,7 @@ static esp_err_t launch(void)
     boot_id = esp_random();
     CHECK_NET(nvs_status);
     CHECK_NET(tls_load());
-    if (tls_trial()) CHECK_NET(trial_start());
+    if (tls_trial() && !job_maintenance(true)) return ESP_ERR_INVALID_STATE;
     CHECK_NET(esp_netif_init());
     CHECK_NET(esp_event_loop_create_default());
     events = xEventGroupCreate();

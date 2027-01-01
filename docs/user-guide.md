@@ -73,8 +73,7 @@ minutes after a transfer. The printer must be ready or in standby.
 ## Manage HTTPS
 
 Open **HTTPS certificate** to download the public certificate, generate a
-new identity or upload a matching certificate and key. Follow the
-[verification and trial instructions](https.md) before restarting.
+new identity or upload a matching certificate and key. Confirm once. The board restarts and [checks HTTPS automatically](https.md).
 
 ## Update an existing TinyMFP installation
 

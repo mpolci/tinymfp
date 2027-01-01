@@ -49,3 +49,5 @@ openssl verify -CAfile "$out/public.pem" -verify_hostname tinymfp.local "$out/pu
 openssl verify -CAfile "$out/public.pem" -verify_ip 192.168.4.1 "$out/public.pem"
 compile main/tls_store.c tests/certificate_store.c -o "$out/store"
 "$out/store"
+compile main/https_check.c tests/https_check.c -L"$out/library" -lmbedtls -o "$out/probe"
+python3 tests/https_check.py

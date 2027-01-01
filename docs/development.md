@@ -86,11 +86,11 @@ python3 tests/certificate_client.py
 
 The C tests build the SDK's Mbed TLS sources for the host and use a
 memory-backed flash model. They exercise first boot, legacy loading,
-key matching, SANs, storage failures, trial rollback and confirmation.
+key matching, SANs, storage failures, rollback and automatic activation. The loopback test checks HTTPS success, a mismatched leaf and an HTTP error.
 The Python tests use local socket pairs and temporary certificates. The
 dashboard tests in `tests/run.sh` exercise both languages.
 
 Before deployment on another board, verify first boot with blank TLS
-storage, compare the touchscreen fingerprint, test a rotation without
-confirmation and then confirm a second rotation. Check the OTA client
+storage, compare the touchscreen fingerprint, test generation and
+import, and check that the board automatically selects the new identity. Check the OTA client
 after updating its pin. Keep a recoverable flash backup for these tests.

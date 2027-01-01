@@ -39,7 +39,7 @@ unexpected certificate solely because the page looks familiar.
 Pause printing and wait for an idle queue. Keep access to the display
 throughout the change. Choose one option under **HTTPS certificate**.
 
-- **Generate on board** creates a fresh key pair and certificate. The
+- **Regenerate certificate** creates a fresh key pair and certificate. The
   private key stays on the board.
 - **Use your own certificate** accepts a single PEM leaf certificate
   (up to 3,071 bytes) and its matching unencrypted P-256 private key
@@ -50,27 +50,22 @@ throughout the change. Choose one option under **HTTPS certificate**.
   The firmware checks the key pair, usage, name and dates. It does not
   validate a CA chain or check revocation.
 
-Review the new fingerprint and save it before selecting **Try certificate
-and restart**. The current connection still uses the old certificate until
-the board restarts. Stop if your browser reports an unexpected fingerprint.
+Select **Regenerate certificate** or **Upload certificate** and confirm once.
+TinyMFP checks the new identity and restarts. On startup it connects to
+its own HTTPS server, checks that the server presents the expected
+certificate for `tinymfp.local` and requests `/health`. A successful
+HTTP 200 response commits the change automatically. If startup or the
+check fails, TinyMFP reboots with the previous identity.
 
-### Five-minute trial
-
-Reload the page, verify the new fingerprint against the touchscreen and
-enter the new PIN. In setup mode you may need to rejoin the setup network.
-Select **Keep certificate** to commit the change. Choose **Restore and
-restart** to cancel it. The timer starts during boot. Printing and firmware
-updates are paused during the trial.
-
-If you cannot reconnect, wait for the automatic restart or power-cycle
-the board. The trial is valid for one boot. Without confirmation the next
-boot uses the previous identity. After a successful change download the
-active certificate and update any pinned clients.
+Reopen the dashboard after the restart. Your browser may warn about
+the new identity. The automatic check covers the local HTTPS service,
+not browser trust or network reachability. No second confirmation is
+required. Download the new certificate only if you use a pinned client.
 
 ## Command-line OTA
 
 **Download public certificate** exports only the current public PEM leaf.
-For a first pairing or after confirming a replacement, run the following
+For a first pairing or after a replacement, run the following
 commands from the project directory with Python 3.10 or later and OpenSSL
 support for partial chains.
 

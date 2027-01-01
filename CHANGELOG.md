@@ -1,6 +1,12 @@
 # Changelog
 
-## 2.7.1 (unreleased)
+## 2.7.2 (unreleased)
+
+- Regenerate or upload a certificate with a single confirmation.
+- Check HTTPS locally after restart and restore the previous identity
+  automatically if the new one fails the check.
+
+## 2.7.1 (development build)
 
 - Generate an HTTPS identity on first boot and preserve existing board certificates.
 - Inspect, download, renew or import certificates from the bilingual dashboard.
